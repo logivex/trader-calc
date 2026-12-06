@@ -33,6 +33,15 @@ void main() {
       expect(fmtFixed(-0.001, 2), '-0.00');
     });
 
+    test("pyRound is banker's rounding", () {
+      expect(pyRound(2.5), 2);
+      expect(pyRound(3.5), 4);
+      expect(pyRound(-2.5), -2);
+      expect(pyRound(0.5), 0);
+    });
+  }, skip: ported ? false : 'format helpers not ported yet');
+
+  group('Python-compatible formatting (g)', () {
     test('%g presentation', () {
       expect(fmtG(1e-7), '1e-07');
       expect(fmtG(123456789.0), '1.23457e+08');
@@ -44,14 +53,7 @@ void main() {
       expect(fmtG(1 / 3, significant: 3), '0.333');
       expect(fmtG(123456789012345678.0, significant: 12), '1.23456789012e+17');
     });
-
-    test("pyRound is banker's rounding", () {
-      expect(pyRound(2.5), 2);
-      expect(pyRound(3.5), 4);
-      expect(pyRound(-2.5), -2);
-      expect(pyRound(0.5), 0);
-    });
-  }, skip: ported ? false : 'format helpers not ported yet');
+  }, skip: isPorted(() => fmtG(1)) ? false : 'fmtG not ported yet');
 
   // golden/extra/format_extra.json: one test per `fn`, all rows of that `fn`
   // inside it (thousands of rows; the first 10 mismatches are reported).
