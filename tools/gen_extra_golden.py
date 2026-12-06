@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the extra golden vectors, part A (phase 01): parse, expression, format, mc.
+"""Generate the extra golden vectors: part A (phase 01: parse, expression, format, mc) and part B (phase 02: calculators).
 
     python3 tools/gen_extra_golden.py              # write golden/extra/*.json, then re-verify them
     python3 tools/gen_extra_golden.py --verify-only
@@ -13,11 +13,14 @@ File layout (see golden/README.md, section "extra/"):
     {"_meta": {...},
      "cases": [ ... one case per line ... ]}           parse / expression / format
     {"_meta": {...}, "rng": [...], "runs": [...]}      mc (same sections as golden/mc.json)
+    {"_meta": {...}, "settings": {...}, "settings_alt": {...}, "<calculator>": [...], "alt": {"<calculator>": [...]}}
+                                                       calculators_extra*.json (same shape as golden/calculators.json,
+                                                       split over several files to stay below 1 MB)
 
 Non-finite floats are the JSON strings "NaN", "Infinity", "-Infinity" (Dart's jsonDecode cannot read bare NaN).
-Not generated here: calculators_extra.json (phase 02).
 """
 import argparse
+import ast
 import hashlib
 import importlib.util
 import json
@@ -760,7 +763,7 @@ def mt_doubles(key, count):
 
 
 # ----------------------------------------------------------------------------- orchestration
-FILES = ["parse_extra.json", "expression_extra.json", "format_extra.json", "mc_extra.json"]
+FILES = ["parse_extra.json", "expression_extra.json", "format_extra.json", "mc_extra.json"]  # part A (phase 01)
 
 
 def histogram(items):
@@ -768,6 +771,942 @@ def histogram(items):
     for k in items:
         h[k] = h.get(k, 0) + 1
     return dict(sorted(h.items()))
+
+
+# ----------------------------------------------------------------------------- calculators_extra (phase 02)
+# Shape = golden/calculators.json: {"_meta", "settings", "settings_alt", "<id>": [case...], "alt": {"<id>": [case...]}}
+# case = {"in": {...}, "out": [[text, tone], ...] | "message", "ctx": {...}}  or  {"in": {...}, "raised": "<Exception>"}
+# Inputs follow Page._compute(): required fields are never null (the page answers "Enter: ..." first), optional
+# fields may be null, every number is a finite float (parse() cannot produce inf/nan), side/method are the UI options.
+CALC_ORDER = ["quick", "pnl", "size", "rr", "scale", "dca", "liq", "fund", "comp", "dd", "kelly", "fib", "pivot"]
+CALC_FN = {cid: getattr(R, "c_" + cid) for cid in CALC_ORDER}
+CALC_SETTINGS = dict(R.SET)  # {"fee": 0.05, "lev": 10.0, "risk": 1.0, "mmr": 0.5}
+MMR_MAIN, MMR_ALT = 0.5, 1.25
+ALT_IDS = ["pnl", "size", "liq"]  # the only calculators that read SET["mmr"]
+CALC_MIN = 250
+# One entry per file; every file has the shape above and stays below 1 MB.
+CALC_FILES = {
+    "calculators_extra.json": ["quick", "pnl", "size", "rr"],
+    "calculators_extra_2.json": ["scale", "dca", "liq", "fund"],
+    "calculators_extra_3.json": ["comp", "dd", "kelly", "fib", "pivot"],
+}
+ALL_FILES = FILES + list(CALC_FILES)
+SIDES = ["Long", "Short"]
+SPEC = {  # keys in PAGES order; cat = (key, options); opt = optional (nullable) keys; base = valid default inputs
+    "quick": dict(keys=["inv", "pct", "cur"], cat=None, opt=["pct", "cur"], base=dict(inv=1000.0, pct=10.0)),
+    "pnl": dict(keys=["side", "margin", "lev", "entry", "exit", "fee"], cat=("side", SIDES), opt=["fee"],
+                base=dict(margin=1000.0, lev=10.0, entry=100.0, exit=110.0, fee=0.05)),
+    "size": dict(keys=["side", "bal", "risk", "entry", "sl", "lev", "fee"], cat=("side", SIDES), opt=["fee"],
+                 base=dict(bal=10000.0, risk=1.0, entry=100.0, sl=95.0, lev=10.0, fee=0.05)),
+    "rr": dict(keys=["side", "entry", "sl", "tp", "wr", "risk"], cat=("side", SIDES), opt=["wr", "risk"],
+               base=dict(entry=100.0, sl=95.0, tp=110.0, wr=40.0, risk=100.0)),
+    "scale": dict(keys=["side", "entry", "sl", "qty", "fee"] + [f"{k}{i}" for i in range(1, 5) for k in "tc"],
+                  cat=("side", SIDES), opt=["fee"] + [f"{k}{i}" for i in range(1, 5) for k in "tc"],
+                  base=dict(entry=100.0, sl=95.0, qty=10.0, fee=0.05, t1=105.0, c1=50.0, t2=110.0, c2=50.0)),
+    "dca": dict(keys=["side"] + [f"{k}{i}" for i in range(1, 6) for k in "pq"] + ["cur"], cat=("side", SIDES),
+                opt=[f"{k}{i}" for i in range(1, 6) for k in "pq"] + ["cur"],
+                base=dict(p1=100.0, q1=1.0, p2=90.0, q2=2.0, cur=95.0)),
+    "liq": dict(keys=["side", "entry", "lev", "mmr"], cat=("side", SIDES), opt=["mmr"],
+                base=dict(entry=100.0, lev=10.0)),
+    "fund": dict(keys=["side", "notional", "rate", "hours", "days", "margin"], cat=("side", SIDES), opt=["margin"],
+                 base=dict(notional=10000.0, rate=0.01, hours=8.0, days=7.0, margin=1000.0)),
+    "comp": dict(keys=["start", "g", "n", "add", "target"], cat=None, opt=["add", "target"],
+                 base=dict(start=1000.0, g=5.0, n=12.0)),
+    "dd": dict(keys=["dd", "peak", "cur"], cat=None, opt=["dd", "peak", "cur"], base=dict(dd=20.0)),
+    "kelly": dict(keys=["wr", "aw", "al", "streak", "n"], cat=None, opt=["streak", "n"],
+                  base=dict(wr=45.0, aw=2.0, al=1.0, streak=5.0, n=100.0)),
+    "fib": dict(keys=["side", "high", "low", "cur"], cat=("side", ["Up move", "Down move"]), opt=["cur"],
+                base=dict(high=100.0, low=50.0)),
+    "pivot": dict(keys=["method", "high", "low", "close"],
+                  cat=("method", ["Classic", "Fibonacci", "Camarilla", "Woodie"]), opt=[],
+                  base=dict(high=110.0, low=90.0, close=100.0)),
+}
+INF_MAX = 1.7976931348623157e308
+BOUND = [0.0, -0.0, 1e-9, 0.5, 1.0, 99.99, 1e6, 1e12, 1e300, -1.0, -0.5, -1e-9, -1e12]
+EXTREME = [5e-324, 1e-300, INF_MAX, -INF_MAX]
+SWEEP = [0.0, -0.0, 1e-9, 0.5, 1.0, 99.99, 1e6, 1e12, 1e300, -1.0]
+
+
+def fl(x):
+    return float(x) if isinstance(x, (int, float)) and not isinstance(x, bool) else x
+
+
+def mk(cid, cat_val, ov):
+    sp = SPEC[cid]
+    v = {}
+    for k in sp["keys"]:
+        if sp["cat"] and k == sp["cat"][0]:
+            v[k] = cat_val
+        else:
+            v[k] = fl(ov[k]) if k in ov else fl(sp["base"].get(k))
+    return v
+
+
+def sig(x, n=6):
+    return float(f"{x:.{n}g}")
+
+
+def rprice(r, lo=-3.0, hi=5.0):
+    return sig(10 ** r.uniform(lo, hi), r.choice([3, 4, 6]))
+
+
+def wide(r):
+    x = 10 ** r.uniform(-12, 15) * r.choice([1, 1, -1])
+    return sig(x, r.choice([3, 6, 17]))
+
+
+def nxt(x, toward):
+    return math.nextafter(x, toward)
+
+
+# ----------------------------------------------------------------- hand-written branch cases
+# HAND[cid](d, mmr) -> list of override dicts; d = +1 for Long/Up move, -1 for Short/Down move (pivot: d = method index).
+def h_quick(d, mmr):
+    o = [dict(inv=0.0), dict(inv=-0.0), dict(inv=0.0, pct=5.0), dict(inv=-0.0, cur=5.0), dict(inv=0.0, pct=None),
+         dict(pct=None, cur=None), dict(inv=-1000.0, pct=None, cur=None), dict(inv=1e-9, pct=None, cur=None)]
+    o += [dict(pct=p, cur=None) for p in [0.0, -0.0, 10.0, -10.0, -100.0, -100.0000001, 99.99, 0.5, 1e-9, 1e6, 1e12,
+                                          1e300, -1e300, 12.345]]
+    o += [dict(pct=None, cur=c) for c in [0.0, -0.0, 1000.0, 1100.0, 900.0, 1e-9, 99.99, 1e12, 1e300, -1e300, -1.0,
+                                           1000.0000000000001, 999.9999999999999]]
+    o += [dict(pct=0.0, cur=5.0), dict(pct=-0.0, cur=5000.0), dict(pct=10.0, cur=1.0)]
+    o += [dict(inv=-1000.0, pct=10.0, cur=None), dict(inv=-1000.0, pct=None, cur=500.0),
+          dict(inv=-1000.0, pct=None, cur=-1000.0), dict(inv=1e-9, pct=None, cur=1.0),
+          dict(inv=1e300, pct=1e300, cur=None), dict(inv=1e300, pct=-1e300, cur=None),
+          dict(inv=INF_MAX, pct=None, cur=-INF_MAX), dict(inv=-INF_MAX, pct=None, cur=INF_MAX),
+          dict(inv=1e-300, pct=None, cur=INF_MAX), dict(inv=5e-324, pct=None, cur=1.0),
+          dict(inv=1e12, pct=0.5, cur=None), dict(inv=99.99, pct=-99.99, cur=None)]
+    return o
+
+
+def _liq(en, lev, d, mmr):
+    return en * (1 - d * (1 / lev - mmr / 100))
+
+
+def h_pnl(d, mmr):
+    en, lev = 100.0, 10.0
+    liq = _liq(en, lev, d, mmr)
+    win, loss = en * (1 + d * 0.1), en * (1 - d * 0.1)
+    o = [dict(exit=win), dict(exit=loss), dict(exit=en), dict(exit=en, fee=None), dict(exit=en, fee=0.0),
+         dict(exit=en, fee=-0.0), dict(exit=win, fee=None), dict(exit=loss, fee=None)]
+    o += [dict(margin=m, exit=win) for m in [0.0, -0.0, -1.0, 1e-9, 1e6, 1e12, 1e300]]
+    o += [dict(lev=x, exit=win) for x in [0.0, -1.0, 0.5, 0.999999, 1.0, 1.0000001, 100.0, 125.0, 199.99, 200.0, 250.0,
+                                          1e6, 1e12, 1e300]]
+    o += [dict(entry=x, exit=win) for x in [0.0, -0.0, -1.0, 1e-9, 1e6, 1e12, 1e300, 5e-324]]
+    o += [dict(exit=x) for x in [0.0, -0.0, -1.0, 1e-9, 0.5, 99.99, 1e6, 1e12, 1e300, INF_MAX]]
+    o += [dict(exit=win, fee=f) for f in [0.0, -0.0, 0.05, 0.5, 1.0, 99.99, 100.0, -100.0, 100.0000001, -99.99, 1e6,
+                                          -1e6, 1e300, -1e300, 1e-9, -1e-9, 5.0, -0.05]]
+    o += [dict(exit=loss, fee=f) for f in [100.0, -100.0, 50.0]]
+    # exit exactly at / next to the liquidation price (verdict "beyond liquidation" uses d*(ex-liq) <= 0)
+    o += [dict(exit=liq), dict(exit=nxt(liq, en)), dict(exit=nxt(liq, 0.0 if d > 0 else 1e9)),
+          dict(exit=liq, fee=None), dict(exit=nxt(liq, en), fee=None)]
+    for lv in [1.0, 2.0, 3.0, 50.0, 100.0, 125.0, 200.0, 250.0]:
+        lq = _liq(en, lv, d, mmr)
+        o += [dict(lev=lv, exit=lq), dict(lev=lv, exit=nxt(lq, en)), dict(lev=lv, exit=win), dict(lev=lv, exit=loss)]
+    o += [dict(margin=1e300, lev=1e300, exit=win), dict(margin=1e300, lev=125.0, entry=1e-9, exit=1e300),
+          dict(margin=1e-9, lev=1.0, entry=1e300, exit=1e-9), dict(margin=5e-324, lev=1.0, exit=win)]
+    return o
+
+
+def h_size(d, mmr):
+    en = 100.0
+    sl_ok = en * (1 - d * 0.05)
+    o = [dict(sl=sl_ok), dict(sl=en * (1 - d * 0.5)), dict(sl=en * (1 - d * 0.99999)), dict(sl=en * (1 - d * 1e-6)),
+         dict(sl=en), dict(sl=en * (1 + d * 0.05)), dict(sl=nxt(en, 0.0 if d > 0 else 1e9)),
+         dict(sl=nxt(en, 1e9 if d > 0 else 0.0))]
+    o += [dict(bal=x, sl=sl_ok) for x in [0.0, -0.0, -1.0, 1e-9, 99.99, 1e6, 1e12, 1e300]]
+    o += [dict(risk=x, sl=sl_ok) for x in [0.0, -0.0, -1.0, 1e-9, 0.5, 5.0, 10.0, 100.0, 100.01, 1e6, 1e300]]
+    o += [dict(entry=x, sl=sl_ok) for x in [0.0, -0.0, -1.0, 1e-9, 1e6, 1e12, 1e300]]
+    o += [dict(sl=x) for x in [0.0, -0.0, -1.0, 1e-9, 0.5, 99.99, 1e6, 1e12, 1e300, INF_MAX]]
+    o += [dict(sl=sl_ok, lev=x) for x in [0.0, -1.0, 0.5, 0.999999, 1.0, 2.0, 3.0, 50.0, 100.0, 200.0, 1e6, 1e300]]
+    o += [dict(sl=sl_ok, fee=f) for f in [None, 0.0, -0.0, 1.0, -1.0, -2.5, -2.5000000000000004, -2.4999999999999996,
+                                          100.0, -100.0, 1e6, -1e6, 1e300, -1e300, 1e-9]]
+    # stop exactly at the liquidation price, next to it, and mp = 100 / > 100
+    for lv in [1.0, 1.5, 2.0, 3.0, 5.0, 10.0, 20.0, 50.0, 100.0, 125.0, 200.0]:
+        lq = _liq(en, lv, d, mmr)
+        o += [dict(lev=lv, sl=lq), dict(lev=lv, sl=nxt(lq, en)), dict(lev=lv, sl=nxt(lq, 0.0 if d > 0 else 1e9))]
+    o += [dict(risk=x, lev=1.0, sl=sl_ok) for x in [1.0, 5.0, 5.0000000000000001, 10.0, 2.5, 100.0, 20.0]]
+    o += [dict(risk=x, lev=1.0, sl=sl_ok, fee=0.0) for x in [5.0, 2.5, 10.0]]
+    o += [dict(bal=1e300, risk=1e300, sl=sl_ok), dict(bal=5e-324, sl=sl_ok), dict(entry=1e-9, sl=1e-9 * (1 - d * 0.5)),
+          dict(entry=1e300, sl=1e300 * (1 - d * 0.05), bal=1e300)]
+    return o
+
+
+def h_rr(d, mmr):
+    en = 100.0
+    sl, tp = en * (1 - d * 0.05), en * (1 + d * 0.10)
+    o = [dict(sl=sl, tp=tp)]
+    o += [dict(sl=sl, tp=en * (1 + d * x)) for x in [0.01, 0.0499, 0.05, 0.0500001, 0.0999, 0.1, 0.1000001, 0.2, 1.0, 1e6]]
+    o += [dict(sl=en * (1 - d * 0.1), tp=en * (1 + d * x)) for x in [0.05, 0.1, 0.1000000001, 0.2, 0.2000000001]]
+    o += [dict(entry=x, sl=sl, tp=tp) for x in [0.0, -0.0, -1.0]]
+    o += [dict(sl=x, tp=tp) for x in [0.0, -0.0, -1.0, en, en * (1 + d * 0.05), 1e300]]
+    o += [dict(sl=sl, tp=x) for x in [0.0, -0.0, -1.0, en, en * (1 - d * 0.05), 1e300]]
+    o += [dict(sl=sl, tp=tp, wr=x) for x in [None, 0.0, -0.0, 100.0, 50.0, 33.3333, -10.0, 150.0, 1e300, 1e-9, 99.99]]
+    o += [dict(sl=sl, tp=tp, risk=x) for x in [None, 0.0, -0.0, -50.0, 1e-9, 1e12, 1e300, 99.99]]
+    o += [dict(sl=sl, tp=tp, wr=None, risk=None)]
+    o += [dict(entry=1.0, sl=0.5 if d > 0 else 1e300, tp=1e300 if d > 0 else 0.5, wr=x) for x in [0.0, 50.0, None]]
+    o += [dict(entry=1e-9, sl=1e-300 if d < 0 else 5e-10, tp=1e300 if d > 0 else 1e-300)]
+    o += [dict(entry=1e300, sl=nxt(1e300, 0.0 if d > 0 else INF_MAX), tp=nxt(1e300, INF_MAX if d > 0 else 0.0))]
+    o += [dict(entry=INF_MAX, sl=1e300 if d > 0 else INF_MAX, tp=INF_MAX if d > 0 else 1e300)]
+    return o
+
+
+def h_scale(d, mmr):
+    en = 100.0
+    t = lambda x: en * (1 + d * x)
+    o = [dict(t1=t(0.05), c1=100.0, t2=None, c2=None), dict(t1=t(0.05), c1=50.0, t2=t(0.1), c2=50.0),
+         dict(t1=t(0.05), c1=30.0, t2=None, c2=None), dict(t1=t(0.01), c1=1.0, t2=None, c2=None),
+         dict(t1=t(0.01), c1=100.0, t2=None, c2=None), dict(t1=t(0.5), c1=100.0, t2=None, c2=None),
+         dict(t1=t(0.05), c1=25.0, t2=t(0.1), c2=25.0, t3=t(0.15), c3=25.0, t4=t(0.2), c4=25.0),
+         dict(t1=t(0.05), c1=33.3, t2=t(0.1), c2=33.3, t3=t(0.15), c3=33.4),
+         dict(t1=t(0.05), c1=33.33, t2=t(0.1), c2=33.33, t3=t(0.15), c3=33.33),
+         dict(t1=t(0.05), c1=33.3333, t2=t(0.1), c2=33.3333, t3=t(0.15), c3=33.3334),
+         dict(t1=None, c1=None, t2=t(0.05), c2=100.0), dict(t1=None, c1=None, t2=None, c2=None, t3=None, c3=None,
+                                                          t4=t(0.05), c4=100.0),
+         dict(t1=None, c1=None, t2=None, c2=None), dict(t1=None, c1=None, t2=None, c2=None, t3=t(0.1), c3=60.0),
+         dict(t1=None, c1=None, t2=None, c2=None, t3=None, c3=None, t4=None, c4=None),
+         dict(t1=t(0.05), c1=40.0, t2=t(0.1), c2=60.0), dict(t1=t(0.05), c1=40.0, t2=t(0.1), c2=60.0001),
+         dict(t1=t(0.05), c1=40.0, t2=t(0.1), c2=60.00010000000001), dict(t1=t(0.05), c1=40.0, t2=t(0.1), c2=60.0000999),
+         dict(t1=t(0.05), c1=50.0, t2=t(0.1), c2=50.0001), dict(t1=t(0.05), c1=50.0, t2=t(0.1), c2=50.00011),
+         dict(t1=t(0.05), c1=99.999, t2=None, c2=None), dict(t1=t(0.05), c1=99.9989999, t2=None, c2=None),
+         dict(t1=t(0.05), c1=99.99, t2=None, c2=None), dict(t1=t(0.05), c1=100.0, t2=t(0.1), c2=0.00005),
+         dict(t1=t(0.05), c1=60.0, t2=t(0.1), c2=60.0), dict(t1=t(0.05), c1=100.0, t2=t(0.1), c2=100.0)]
+    for i in range(1, 5):
+        a = {f"t{j}": (t(0.05 * j) if j < i else None) for j in range(1, 5)}
+        a.update({f"c{j}": (10.0 if j < i else None) for j in range(1, 5)})
+        for tv, cv in [(None, 50.0), (t(0.05 * i), None), (0.0, 50.0), (-0.0, 50.0), (-1.0, 50.0), (t(0.05 * i), 0.0),
+                       (t(0.05 * i), -0.0), (t(0.05 * i), -5.0), (t(0.05 * i), 100.0001), (t(0.05 * i), 100.0),
+                       (en, 50.0), (t(-0.05 * i), 50.0), (t(0.05 * i) if i else 0.0, 1e300)]:
+            b = dict(a)
+            b[f"t{i}"], b[f"c{i}"] = tv, cv
+            o.append(b)
+    o += [dict(qty=x) for x in [0.0, -0.0, -1.0, 1e-9, 5e-324, 1e-300, 1e300]]
+    o += [dict(entry=x) for x in [0.0, -0.0, -1.0, 1e-9]]
+    o += [dict(sl=x) for x in [0.0, -0.0, -1.0, en, t(0.05)]]
+    o += [dict(fee=f) for f in [None, 0.0, -0.0, 1.0, -1.0, 100.0, 1e300, -1e300]]
+    # gross profit underflows to 0.0 (tone neu) while the risk does not
+    o += [dict(entry=1e-100, sl=1e-100 * (1 - d * 0.5), qty=1e-209, fee=None, t1=nxt(1e-100, 1e9 if d > 0 else 0.0), c1=100.0),
+          dict(entry=1e-100, sl=1e-100 * (1 - d * 0.5), qty=1e-209, fee=0.05, t1=nxt(1e-100, 1e9 if d > 0 else 0.0), c1=100.0),
+          dict(entry=1e-100, sl=1e-100 * (1 - d * 0.5), qty=1e-209, fee=-0.05, t1=nxt(1e-100, 1e9 if d > 0 else 0.0), c1=100.0)]
+    o += [dict(t1=1e300 if d > 0 else 1e-9, c1=100.0, t2=None, c2=None), dict(qty=1e300, t1=t(0.05), c1=50.0),
+          dict(qty=5e-324, t1=t(0.05), c1=50.0), dict(qty=1e-300, t1=t(0.05), c1=100.0),
+          dict(entry=1e300, sl=1e300 * (1 - d * 0.1), t1=1e300 * (1 + d * 0.1), c1=100.0, qty=1e300)]
+    return o
+
+
+def h_dca(d, mmr):
+    o = [dict(), dict(cur=None), dict(cur=0.0), dict(cur=-0.0), dict(cur=-5.0), dict(cur=1e-9), dict(cur=1e300),
+         dict(cur=-1e300)]
+    o += [dict(p1=None, q1=None, p2=None, q2=None), dict(p1=None, q1=None, p2=None, q2=None, cur=50.0),
+          dict(p1=None, q1=None, p2=90.0, q2=2.0), dict(p1=100.0, q1=None), dict(p1=None, q1=1.0)]
+    for i in range(1, 6):
+        a = {f"p{j}": (90.0 + j if j < i else None) for j in range(1, 6)}
+        a.update({f"q{j}": (1.0 + j if j < i else None) for j in range(1, 6)})
+        for pv, qv in [(None, 1.0), (100.0, None), (0.0, 1.0), (-0.0, 1.0), (-1.0, 1.0), (100.0, 0.0), (100.0, -0.0),
+                       (100.0, -1.0), (0.0, 0.0), (1e-300, 1e-300), (1e300, 1e300), (100.0, 1e300), (1e-9, 1e-9),
+                       (5e-324, 1.0), (INF_MAX, 2.0), (50.0, 5e-324), (99.99, 99.99)]:
+            b = dict(a)
+            b[f"p{i}"], b[f"q{i}"] = pv, qv
+            if i == 1:
+                b["p2"], b["q2"] = 90.0, 2.0
+            o.append(b)
+    full = {f"{k}{j}": v for j, (p, q) in enumerate([(100, 1), (95, 2), (90, 3), (85, 4), (80, 5)], 1)
+            for k, v in (("p", float(p)), ("q", float(q)))}
+    o += [dict(full), dict(full, cur=60.0), dict(full, cur=200.0), dict(full, cur=0.0), dict(full, cur=-3.0),
+          dict(full, cur=90.0), dict(p1=100.0, q1=1.0, p2=None, q2=None, p3=50.0, q3=1.0, p4=None, q4=None, p5=150.0,
+                                    q5=2.0, cur=100.0)]
+    o += [dict(p1=100.0, q1=1.0, p2=None, q2=None, cur=100.0), dict(p1=100.0, q1=2.0, p2=100.0, q2=3.0, cur=100.0),
+          dict(p1=1e-300, q1=1e-300, p2=None, q2=None, cur=1.0), dict(p1=1e-300, q1=1e-300, p2=None, q2=None),
+          dict(p1=1e300, q1=1e300, p2=None, q2=None, cur=1e300), dict(p1=INF_MAX, q1=INF_MAX, cur=1.0),
+          dict(p1=5e-324, q1=1.0, p2=None, q2=None, cur=1.0), dict(p1=1.0, q1=1e308, p2=1.0, q2=1e308, cur=2.0)]
+    return o
+
+
+def h_liq(d, mmr):
+    o = [dict(), dict(mmr=0.0), dict(mmr=-0.0), dict(mmr=mmr), dict(mmr=-0.5), dict(mmr=-1e-9), dict(mmr=1e-9),
+         dict(mmr=0.5), dict(mmr=1.25), dict(mmr=10.0), dict(mmr=99.99), dict(mmr=1e300)]
+    o += [dict(entry=x) for x in [0.0, -0.0, -1.0, 1e-9, 99.99, 1e6, 1e12, 1e300, 5e-324, INF_MAX]]
+    o += [dict(entry=-1.0, lev=0.5), dict(entry=0.0, lev=0.0), dict(entry=0.0, mmr=1e9)]
+    o += [dict(lev=x) for x in [0.0, -0.0, -1.0, 0.5, 0.999999, 1.0, 1.0000001, 2.0, 10.0, 19.99, 19.999999, 20.0,
+                                20.000001, 49.99, 49.999999, 50.0, 50.000001, 79.99, 80.0, 100.0, 199.99, 200.0, 1e6,
+                                1e12, 1e300]]
+    for lv in [1.0, 1.5, 2.0, 3.0, 10.0, 20.0, 50.0, 80.0, 99.0, 100.0, 125.0, 200.0, 1000.0, 1234567.0, 1e6, 1e15]:
+        lim = 100 / lv
+        for m in [None, 0.0, lim, nxt(lim, 0.0), nxt(lim, 1e9), lim / 2, lim * 2, 0.5 * lim]:
+            o.append(dict(lev=lv, mmr=m))
+    o += [dict(lev=100.5), dict(lev=33.333333), dict(lev=1e-9, mmr=0.0), dict(lev=0.5, mmr=0.0),
+          dict(lev=1e300, mmr=0.0), dict(lev=1e300, mmr=1e-300), dict(lev=2.5, mmr=39.999), dict(lev=2.5, mmr=40.0),
+          dict(entry=5e-324, lev=2.0), dict(entry=1e-300, lev=125.0), dict(entry=INF_MAX, lev=1.0, mmr=0.0)]
+    return o
+
+
+def h_fund(d, mmr):
+    o = [dict(), dict(margin=None), dict(margin=0.0), dict(margin=-0.0), dict(margin=-5.0), dict(margin=1e-9),
+         dict(margin=1e300), dict(margin=5e-324)]
+    o += [dict(rate=x) for x in [0.0, -0.0, 0.01, -0.01, 0.03, -0.03, 1e-9, -1e-9, 99.99, -99.99, 1e6, -1e6, 1e300,
+                                 -1e300, 100.0, 0.5]]
+    o += [dict(rate=x, margin=None) for x in [0.0, -0.0, 0.01, -0.01]]
+    o += [dict(notional=x) for x in [0.0, -0.0, -1.0, 1e-9, 99.99, 1e6, 1e12, 1e300, 5e-324, INF_MAX]]
+    o += [dict(hours=x) for x in [0.0, -0.0, -1.0, 1e-9, 0.5, 1.0, 4.0, 24.0, 99.99, 1e6, 1e12, 1e300, 5e-324, 1e-320]]
+    o += [dict(days=x) for x in [0.0, -0.0, -1.0, 1e-9, 0.5, 1.0, 30.0, 365.0, 1e6, 1e12, 1e300, 5e-324]]
+    o += [dict(hours=1e-9, days=1e300), dict(hours=1e-300, days=1e300), dict(hours=5e-324, days=1.0),
+          dict(hours=5e-324, days=INF_MAX), dict(notional=1e300, rate=1e300, days=1e300),
+          dict(notional=1e300, rate=1e300, hours=1e-300, days=1e300, margin=1e300),
+          dict(notional=1e300, rate=0.0, hours=1e-300, days=1e300),
+          dict(rate=0.0, margin=None), dict(rate=0.0, hours=5e-324, days=1e300),
+          dict(notional=5e-324, rate=1.0, days=1.0, margin=1.0), dict(notional=1e-300, rate=1e-300)]
+    o += [dict(hours=1.0, days=1.0 / 24), dict(hours=8.0, days=8.0 / 24), dict(hours=3.0, days=1.0),
+          dict(hours=7.0, days=1.0), dict(hours=0.3, days=0.1)]
+    return o
+
+
+def h_comp(d, mmr):
+    o = [dict(), dict(add=None), dict(add=0.0), dict(add=-0.0), dict(add=100.0), dict(add=-100.0), dict(add=1e-9),
+         dict(add=1e300), dict(add=-1e300), dict(add=-1000.0), dict(add=-1000.0, g=0.0), dict(add=-500.0, g=0.0)]
+    o += [dict(start=x) for x in [0.0, -0.0, -1.0, 1e-9, 0.5, 99.99, 1e6, 1e12, 1e300, 5e-324, INF_MAX]]
+    o += [dict(g=x) for x in [-101.0, -100.0, -100.0000000001, -99.999999, -99.99, -50.0, -1.0, -0.5, -1e-9, -0.0, 0.0,
+                              1e-9, 1e-12, 1e-14, 1e-15, 1e-16, 1e-20, 1e-300, 5e-324, 0.5, 1.0, 99.99, 100.0, 1e6,
+                              1e12, 1e300, INF_MAX, -INF_MAX]]
+    o += [dict(g=x, add=0.0) for x in [1e-14, 1e-15, 1e-16, 1e-20, 2.2e-14, 2.3e-14, 1.1e-14]]
+    o += [dict(n=x) for x in [0.0, -0.0, -1.0, 0.5, 0.999999, 1.0, 1.5, 1.999999, 12.9, 99.99, 1000.0, 1000.5, 1000.99,
+                              1001.0, 1e6, 1e12, 1e300, INF_MAX, -INF_MAX, -0.5, -1e-9, 1e-9]]
+    o += [dict(g=x, n=1000.0) for x in [0.0, 0.01, -0.01, 1.0]]
+    o += [dict(g=1e6, n=60.0), dict(g=1e6, n=500.0), dict(g=1e12, n=40.0), dict(g=1e12, n=1000.0),
+          dict(g=1e300, n=2.0), dict(g=1e300, n=1.0), dict(g=1e298, n=2.0), dict(g=99.99, n=1000.0),
+          dict(g=100.0, n=1024.0), dict(g=100.0, n=1023.0), dict(start=1e300, g=100.0, n=2.0),
+          dict(start=INF_MAX, g=0.0, n=3.0, add=INF_MAX), dict(start=1e300, g=-99.99, n=1000.0, add=-1e300)]
+    o += [dict(target=x) for x in [None, 0.0, -0.0, -1.0, 1e-9, 500.0, 1000.0, 1000.0000000000001, 1050.0, 1795.856, 5000.0,
+                                   1e6, 1e12, 1e300, INF_MAX]]
+    o += [dict(target=x, g=g) for x in [500.0, 1000.0, 1001.0, 2000.0, 1e6] for g in [0.0, -5.0, 1e-9, 0.01]]
+    o += [dict(target=x, g=g, add=a, n=1.0) for x, g, a in [(1e12, 1.0, 0.0), (2e6, 0.0, 200.0), (1e5, 0.0, 10.0),
+                                                           (1e5, -1.0, 10.0), (5.0, 0.0, -1.0), (900.0, 0.0, -1.0),
+                                                           (2e4, 0.001, 1.0), (1e4, 0.0, 1.0), (10000.0, 0.0, 1.0),
+                                                           (10999.0, 0.0, 1.0), (11000.0, 0.0, 1.0)]]
+    o += [dict(target=x, start=1000.0, g=100.0, add=0.0) for x in [1e300, INF_MAX, 1e100]]
+    o += [dict(start=1.0, g=1e-9, n=1000.0, target=2.0), dict(g=-99.99, n=1000.0, target=1e-9),
+          dict(add=-100.0, g=-5.0, n=12.0), dict(add=-100.0, g=5.0, n=12.0, start=10.0), dict(add=-1e6, g=0.5)]
+    return o
+
+
+def h_dd(d, mmr):
+    o = [dict(), dict(dd=None), dict(dd=None, peak=None, cur=None), dict(dd=None, peak=100.0), dict(dd=None, cur=80.0),
+         dict(dd=None, peak=100.0, cur=80.0), dict(dd=10.0, peak=100.0, cur=1.0), dict(dd=5.0, peak=-100.0)]
+    o += [dict(dd=x) for x in [0.0, -0.0, -1.0, -1e-9, 1e-9, 0.5, 5.0, 9.99, 9.999999999999998, 10.0, 10.000000000000002,
+                               29.99, 29.999999999999996, 30.0, 30.000000000000004, 50.0, 99.99, 99.99999999999999,
+                               100.0, 100.0000000001, 1e6, 1e300, 5e-324, INF_MAX, -1e300]]
+    o += [dict(dd=x, peak=p) for x in [5.0, 20.0, 50.0] for p in [0.0, -0.0, -100.0, 1e-9, 1000.0, 1e300, 5e-324]]
+    o += [dict(dd=None, peak=p, cur=c) for p, c in [(100.0, 100.0), (100.0, 110.0), (100.0, 99.99), (100.0, 95.0),
+                                                   (100.0, 90.0), (100.0, 70.0), (100.0, 50.0), (100.0, 1.0),
+                                                   (100.0, 1e-9), (100.0, 0.0), (100.0, -0.0), (100.0, -50.0),
+                                                   (0.0, 50.0), (-0.0, 50.0), (0.0, 0.0), (0.0, -50.0), (-100.0, -50.0),
+                                                   (-100.0, -150.0), (-100.0, 50.0), (1e-9, 5e-10), (1e300, 1e299),
+                                                   (1e300, -1e300), (1e300, 1e300), (1e-300, 5e-301),
+                                                   (5e-324, 0.0), (5e-324, 5e-324), (INF_MAX, -INF_MAX),
+                                                   (-INF_MAX, INF_MAX), (1e12, 1e6), (99.99, 89.99), (1000.0, 999.0),
+                                                   (1000.0, 700.0), (1000.0, 300.0), (1000.0, 100.0)]]
+    o += [dict(dd=None, peak=1000.0, cur=900.0), dict(dd=None, peak=1000.0, cur=900.0000000000001)]
+    return o
+
+
+def h_kelly(d, mmr):
+    o = [dict(), dict(streak=None, n=None), dict(streak=0.0, n=0.0), dict(streak=-0.0, n=-0.0), dict(streak=0.5),
+         dict(n=0.5), dict(streak=1.0), dict(streak=50.0), dict(streak=50.9), dict(streak=51.0), dict(streak=-1.0),
+         dict(n=1.0), dict(n=5000.0), dict(n=5000.9), dict(n=5001.0), dict(n=-1.0), dict(streak=1e300),
+         dict(n=1e300), dict(streak=1.9, n=1.9), dict(streak=3.0, n=3.0), dict(streak=50.0, n=1.0),
+         dict(streak=2.0, n=1.0), dict(streak=1.0, n=1.0), dict(streak=50.0, n=300.0), dict(n=2000.0)]
+    o += [dict(wr=x) for x in [0.0, -0.0, -1.0, 1e-9, 0.5, 1.0, 50.0, 99.99, 99.99999999999999, 100.0, 100.0000001, 1e6,
+                               1e300, 1e-300, 5e-324, 0.01, 0.1, 1e-14, 1e-16]]
+    o += [dict(wr=x, n=5000.0) for x in [0.01, 0.0001, 1e-9, 0.02]]
+    o += [dict(aw=x) for x in [0.0, -0.0, -1.0, 1e-9, 0.5, 1.0, 99.99, 1e6, 1e300, 5e-324, INF_MAX]]
+    o += [dict(al=x) for x in [0.0, -0.0, -1.0, 1e-9, 0.5, 1.0, 99.99, 1e6, 1e300, 5e-324, 1e-320, 1e-300, INF_MAX]]
+    o += [dict(aw=0.0, al=0.0), dict(aw=-1.0, al=-1.0), dict(wr=0.0, aw=0.0), dict(wr=100.0, aw=-1.0)]
+    # expectancy exactly 0, tiny positive/negative; profit factor 1; kelly sign changes
+    o += [dict(wr=50.0, aw=1.0, al=1.0), dict(wr=50.0, aw=2.0, al=2.0), dict(wr=25.0, aw=3.0, al=1.0),
+          dict(wr=25.0, aw=3.0000000000000004, al=1.0), dict(wr=25.0, aw=2.9999999999999996, al=1.0),
+          dict(wr=20.0, aw=4.0, al=1.0), dict(wr=75.0, aw=1.0, al=3.0), dict(wr=33.3333, aw=2.0, al=1.0),
+          dict(wr=10.0, aw=9.0, al=1.0), dict(wr=10.0, aw=9.5, al=1.0), dict(wr=60.0, aw=0.5, al=1.0),
+          dict(wr=99.99, aw=1.0, al=1e6), dict(wr=0.01, aw=1e6, al=1.0), dict(wr=45.0, aw=1e-9, al=1e-9),
+          dict(wr=45.0, aw=1e300, al=1e-300), dict(wr=45.0, aw=1e300, al=1e300), dict(wr=45.0, aw=1e-300, al=1e300),
+          dict(wr=45.0, aw=5e-324, al=1e300), dict(wr=45.0, aw=1e308, al=5e-324), dict(wr=45.0, aw=1.0, al=5e-324),
+          dict(wr=45.0, aw=5e-324, al=5e-324), dict(wr=45.0, aw=INF_MAX, al=INF_MAX),
+          dict(wr=45.0, aw=INF_MAX, al=1.0), dict(wr=45.0, aw=1.0, al=INF_MAX),
+          dict(wr=45.0, aw=1e-320, al=1.0), dict(wr=99.99, aw=1e300, al=1.0), dict(wr=1e-9, aw=1e300, al=1.0)]
+    o += [dict(wr=w, streak=s, n=n) for w, s, n in [(45.0, 5.0, 100.0), (90.0, 2.0, 50.0), (10.0, 10.0, 1000.0),
+                                                   (50.0, 7.0, 2000.0), (99.0, 1.0, 5000.0), (1.0, 50.0, 5000.0),
+                                                   (50.0, 50.0, 5000.0), (30.0, 3.0, 5.0), (70.0, 50.0, 3.0)]]
+    return o
+
+
+def h_fib(d, mmr):
+    hi, lo = 100.0, 50.0
+    o = [dict(), dict(cur=None)]
+    o += [dict(cur=x) for x in [hi, lo, 75.0, 99.99, 50.01, 120.0, 40.0, 0.0, -0.0, -10.0, 1e300, 1e-9, 5e-324,
+                                nxt(hi, 1e9), nxt(lo, 0.0), nxt(hi, 0.0), nxt(lo, 1e9)]]
+    for rt in [0.0, 0.1, 0.236, 0.382, 0.5, 0.6179, 0.618, 0.6181, 0.7, 0.705, 0.7859, 0.786, 0.7861, 0.9, 1.0, 1.0001,
+               -0.0001, 1.272, 2.0]:
+        px = hi - rt * (hi - lo) if d > 0 else lo + rt * (hi - lo)
+        o += [dict(cur=px)]
+    # ratio exactly on the OTE edges (for the straightforward formula used by the reference)
+    for rt in [0.618, 0.786]:
+        for (h, l) in [(100.0, 50.0), (200.0, 0.0), (1000.0, 1.0), (1.0, 0.0), (10.0, 5.0)]:
+            c = h - rt * (h - l) if d > 0 else l + rt * (h - l)
+            o += [dict(high=h, low=l, cur=c), dict(high=h, low=l, cur=nxt(c, 0.0)), dict(high=h, low=l, cur=nxt(c, 1e9))]
+    o += [dict(high=x) for x in [50.0, 49.99, 0.0, -0.0, -1.0, 1e-9, 50.000000000000007, 1e300, INF_MAX, 5e-324]]
+    o += [dict(low=x) for x in [100.0, 100.01, 0.0, -0.0, -1.0, -1e300, 1e-9, 1e300, -INF_MAX, 99.99999999999999]]
+    o += [dict(high=100.0, low=100.0), dict(high=0.0, low=0.0), dict(high=-0.0, low=0.0), dict(high=0.0, low=-0.0),
+          dict(high=-5.0, low=-10.0), dict(high=-10.0, low=-5.0), dict(high=5.0, low=-5.0, cur=0.0),
+          dict(high=1e-9, low=0.0), dict(high=1e-9, low=5e-10, cur=7e-10), dict(high=1e300, low=-1e300),
+          dict(high=INF_MAX, low=-INF_MAX, cur=0.0), dict(high=1e300, low=1e299, cur=5e299),
+          dict(high=1e6, low=1e-9, cur=5e5), dict(high=99.99, low=0.5, cur=1.0), dict(high=1e12, low=1e6),
+          dict(high=5e-324, low=0.0, cur=0.0), dict(high=1e-300, low=5e-301, cur=7e-301),
+          dict(high=100.0, low=nxt(100.0, 0.0)), dict(high=nxt(100.0, 1e9), low=100.0, cur=100.0)]
+    return o
+
+
+def h_pivot(m, mmr):  # m = method index
+    o = [dict(), dict(close=90.0), dict(close=110.0), dict(close=100.0), dict(close=0.0), dict(close=-0.0),
+         dict(close=-5.0), dict(close=1e300), dict(close=-1e300), dict(close=1e-9), dict(close=5e-324),
+         dict(close=INF_MAX), dict(close=-INF_MAX), dict(close=89.99), dict(close=110.01)]
+    o += [dict(high=x) for x in [90.0, 89.99, 0.0, -0.0, -1.0, 1e-9, 1e300, INF_MAX, 5e-324, 90.00000000000001]]
+    o += [dict(low=x) for x in [110.0, 110.01, 0.0, -0.0, -1.0, 1e-9, 1e300, -1e300, -INF_MAX, 109.99999999999999]]
+    o += [dict(high=100.0, low=100.0, close=100.0), dict(high=0.0, low=0.0, close=0.0),
+          dict(high=-0.0, low=0.0, close=0.0), dict(high=0.0, low=-0.0, close=-0.0),
+          dict(high=-5.0, low=-10.0, close=-7.0), dict(high=-10.0, low=-5.0, close=-7.0),
+          dict(high=1e-9, low=0.0, close=5e-10), dict(high=1e-9, low=-1e-9, close=0.0),
+          dict(high=1e300, low=-1e300, close=0.0), dict(high=INF_MAX, low=-INF_MAX, close=0.0),
+          dict(high=INF_MAX, low=0.0, close=INF_MAX), dict(high=1e300, low=1e299, close=5e299),
+          dict(high=1e6, low=1e-9, close=5e5), dict(high=99.99, low=0.5, close=1.0), dict(high=1e12, low=1e6, close=1e9),
+          dict(high=5e-324, low=0.0, close=0.0), dict(high=1e-300, low=5e-301, close=7e-301),
+          dict(high=1.0, low=0.5, close=0.75), dict(high=1000.0, low=999.0, close=999.5),
+          dict(high=100.0, low=nxt(100.0, 0.0), close=100.0), dict(high=1.0, low=0.0, close=1.0),
+          dict(high=3.0, low=1.0, close=2.0), dict(high=1234.5678, low=1200.1234, close=1210.9999)]
+    return o
+
+
+HAND = dict(quick=h_quick, pnl=h_pnl, size=h_size, rr=h_rr, scale=h_scale, dca=h_dca, liq=h_liq, fund=h_fund,
+            comp=h_comp, dd=h_dd, kelly=h_kelly, fib=h_fib, pivot=h_pivot)
+
+
+# ----------------------------------------------------------------- scenario generators (coherent, mostly valid inputs)
+def _d(side):
+    return 1 if side in ("Long", "Up move") else -1
+
+
+def sc_quick(r, mmr):
+    inv = rprice(r, 0, 6) * r.choice([1, 1, 1, 1, -1])
+    mode = r.randrange(4)
+    ov = dict(inv=inv, pct=None, cur=None)
+    if mode in (0, 2):
+        ov["pct"] = sig(r.uniform(-100, 300), 4)
+    if mode in (1, 2):
+        ov["cur"] = sig(inv * r.uniform(0, 3), 6)
+    return None, ov
+
+
+def sc_pnl(r, mmr):
+    side = r.choice(SIDES)
+    d = _d(side)
+    en, lev = rprice(r, -2, 5), r.choice([1, 2, 3, 5, 10, 20, 25, 50, 75, 100, 125, sig(r.uniform(1, 150), 3)])
+    liq = _liq(en, lev, d, mmr)
+    ex = r.choice([en * (1 + d * r.uniform(-0.3, 0.4)), liq * (1 + r.uniform(-0.02, 0.02)), en * (1 + r.uniform(-0.3, 0.4)), en])
+    fee = r.choice([None, 0.0, 0.02, 0.05, 0.1, 0.5, 1.0, -0.02, sig(r.uniform(0, 2), 2)])
+    return side, dict(margin=rprice(r, 0, 5), lev=lev, entry=en, exit=sig(ex), fee=fee)
+
+
+def sc_size(r, mmr):
+    side = r.choice(SIDES)
+    d = _d(side)
+    en, lev = rprice(r, -2, 5), r.choice([1, 2, 3, 5, 10, 20, 25, 50, 75, 100, 125, sig(r.uniform(1, 150), 3)])
+    u = 10 ** r.uniform(-3, -0.5) * r.choice([1, 1, 1, 1, 1, 1, 1, 1, -1])
+    fee = r.choice([None, 0.0, 0.02, 0.05, 0.1, 0.5, -0.02, sig(r.uniform(0, 2), 2)])
+    return side, dict(bal=rprice(r, 1, 6), risk=r.choice([0.25, 0.5, 1.0, 2.0, 5.0, 10.0, 50.0, 100.0, sig(r.uniform(0, 12), 3)]),
+                      entry=en, sl=sig(en * (1 - d * u)), lev=lev, fee=fee)
+
+
+def sc_rr(r, mmr):
+    side = r.choice(SIDES)
+    d = _d(side)
+    en = rprice(r, -2, 5)
+    a, b = 10 ** r.uniform(-3, -0.4), 10 ** r.uniform(-3, 0)
+    s = r.choice([1, 1, 1, 1, 1, 1, -1])
+    return side, dict(entry=en, sl=sig(en * (1 - d * a)), tp=sig(en * (1 + d * b * s)),
+                      wr=r.choice([None, 0.0, 25.0, 33.3, 40.0, 50.0, 60.0, 100.0, sig(r.uniform(0, 100), 3)]),
+                      risk=r.choice([None, 0.0, 10.0, 100.0, 250.5, sig(rprice(r, 0, 4))]))
+
+
+def sc_scale(r, mmr):
+    side = r.choice(SIDES)
+    d = _d(side)
+    en = rprice(r, -2, 5)
+    ov = dict(entry=en, sl=sig(en * (1 - d * 10 ** r.uniform(-2.5, -0.5))), qty=rprice(r, -2, 4),
+              fee=r.choice([None, 0.0, 0.05, 0.1, 1.0]))
+    k = r.randrange(1, 5)
+    rows = sorted(r.sample(range(1, 5), k))
+    tot = r.choice([100.0, 100.0, 100.0, 80.0, 50.0, 99.9995, 100.0001, 120.0, 30.0])
+    w = [r.uniform(0.2, 1.0) for _ in rows]
+    for j, i in enumerate(rows):
+        ov[f"t{i}"] = sig(en * (1 + d * 0.02 * (j + 1) * r.uniform(0.5, 3)), 6)
+        ov[f"c{i}"] = sig(tot * w[j] / sum(w), 5)
+    for i in range(1, 5):
+        ov.setdefault(f"t{i}", None)
+        ov.setdefault(f"c{i}", None)
+    return side, ov
+
+
+def sc_dca(r, mmr):
+    side = r.choice(SIDES)
+    p0 = rprice(r, -1, 5)
+    ov = {f"{k}{i}": None for i in range(1, 6) for k in "pq"}
+    for i in r.sample(range(1, 6), r.randrange(1, 6)):
+        ov[f"p{i}"] = sig(p0 * r.uniform(0.5, 1.5), 5)
+        ov[f"q{i}"] = sig(10 ** r.uniform(-2, 3), 4)
+    ov["cur"] = r.choice([None, sig(p0 * r.uniform(0.3, 1.8), 5)])
+    return side, ov
+
+
+def sc_liq(r, mmr):
+    lev = r.choice([1.0, 2.0, 3.0, 5.0, 10.0, 20.0, 25.0, 50.0, 75.0, 100.0, 125.0, sig(r.uniform(1, 200), 3)])
+    return r.choice(SIDES), dict(entry=rprice(r, -2, 5), lev=lev,
+                                 mmr=r.choice([None, None, 0.0, 0.4, 0.5, 1.0, 1.25, sig(r.uniform(0, 100 / lev * 1.2), 3)]))
+
+
+def sc_fund(r, mmr):
+    return r.choice(SIDES), dict(notional=rprice(r, 1, 6), rate=r.choice([0.01, -0.01, 0.0, 0.03, 0.1, -0.05, 1.0, sig(r.uniform(-0.3, 0.3), 3)]),
+                                 hours=r.choice([1.0, 4.0, 8.0, 8.0, 24.0, 0.5, sig(r.uniform(0.1, 48), 3)]),
+                                 days=r.choice([1.0, 7.0, 30.0, 365.0, 0.5, sig(r.uniform(0.01, 400), 3)]),
+                                 margin=r.choice([None, 0.0, -10.0, rprice(r, 1, 5)]))
+
+
+def sc_comp(r, mmr):
+    return None, dict(start=rprice(r, 0, 6), g=r.choice([-50.0, -5.0, -0.5, 0.0, 0.1, 1.0, 5.0, 10.0, 25.0, sig(r.uniform(-30, 60), 3)]),
+                      n=r.choice([1.0, 5.0, 12.0, 24.0, 36.0, 60.0, sig(r.uniform(0.5, 80), 3)]),
+                      add=r.choice([None, None, 0.0, 50.0, 500.0, -50.0, sig(r.uniform(-300, 300), 3)]),
+                      target=r.choice([None, None, 1.0, 100.0, 5000.0, 1e6, 1e9, rprice(r, 1, 7)]))
+
+
+def sc_dd(r, mmr):
+    mode = r.randrange(5)
+    peak = rprice(r, 1, 6)
+    ov = dict(dd=None, peak=None, cur=None)
+    if mode in (0, 2):
+        ov["dd"] = r.choice([5.0, 9.99, 10.0, 20.0, 30.0, 50.0, 80.0, 99.0, sig(r.uniform(-5, 105), 4)])
+    if mode in (1, 2, 3):
+        ov["peak"] = peak
+    if mode in (1, 2, 4):
+        ov["cur"] = sig(peak * r.uniform(0, 1.2), 5)
+    return None, ov
+
+
+def sc_kelly(r, mmr):
+    return None, dict(wr=r.choice([sig(r.uniform(1, 99), 3), 45.0, 50.0, 30.0, 60.0, 33.3]),
+                      aw=r.choice([1.0, 2.0, 3.0, 0.5, sig(10 ** r.uniform(-1, 2), 3)]),
+                      al=r.choice([1.0, 1.0, 2.0, 0.5, sig(10 ** r.uniform(-1, 2), 3)]),
+                      streak=r.choice([None, None, 0.0, 3.0, 5.0, 8.0, 10.0, 20.0, 50.0, 51.0]),
+                      n=r.choice([None, None, 0.0, 10.0, 50.0, 100.0, 250.0, 500.0, 1000.0]))
+
+
+def sc_fib(r, mmr):
+    side = r.choice(["Up move", "Down move"])
+    lo = rprice(r, -1, 5) * r.choice([1, 1, 1, -1])
+    hi = sig(lo + 10 ** r.uniform(-2, 3) * r.choice([1, 1, 1, 1, 1, -1]), 6)
+    c = r.choice([None, None, sig(lo + (hi - lo) * r.uniform(-0.3, 1.3), 6), sig(lo + (hi - lo) * r.choice([0.236, 0.382, 0.5, 0.618, 0.7, 0.786]), 6)])
+    return side, dict(high=hi, low=lo, cur=c)
+
+
+def sc_pivot(r, mmr):
+    lo = rprice(r, -1, 5)
+    hi = sig(lo + 10 ** r.uniform(-2, 3) * r.choice([1, 1, 1, 1, 1, -0.3]), 6)
+    return r.choice(SPEC["pivot"]["cat"][1]), dict(high=hi, low=lo, close=sig(lo + (hi - lo) * r.uniform(-0.2, 1.2), 6))
+
+
+SC = dict(quick=sc_quick, pnl=sc_pnl, size=sc_size, rr=sc_rr, scale=sc_scale, dca=sc_dca, liq=sc_liq, fund=sc_fund,
+          comp=sc_comp, dd=sc_dd, kelly=sc_kelly, fib=sc_fib, pivot=sc_pivot)
+
+
+def mutate(r, cid, v):
+    sp = SPEC[cid]
+    nk = [k for k in sp["keys"] if not (sp["cat"] and k == sp["cat"][0])]
+    k = r.choice(nk)
+    s, cur = r.randrange(10), v[k]
+    if s < 4:
+        val = r.choice(BOUND + EXTREME + ([None, None, None] if k in sp["opt"] else []))
+    elif s == 4:
+        val = -cur if isinstance(cur, float) else cur
+    elif s <= 6:
+        val = cur * r.choice([1e-6, 1e-3, 0.5, 2.0, 1e3, 1e6]) if isinstance(cur, float) else cur
+        if isinstance(val, float) and not math.isfinite(val):
+            val = cur
+    elif s == 7:
+        others = [v[o] for o in nk if o != k and isinstance(v[o], float)]
+        val = r.choice(others) if others else cur
+    elif s == 8:
+        val = wide(r)
+    else:
+        val = None if k in sp["opt"] else wide(r)
+    if val is None and k not in sp["opt"]:
+        val = wide(r)
+    out = dict(v)
+    out[k] = val
+    return out
+
+
+def wide_case(r, cid):
+    sp = SPEC[cid]
+    cats = sp["cat"][1] if sp["cat"] else [None]
+    v = {}
+    for k in sp["keys"]:
+        if sp["cat"] and k == sp["cat"][0]:
+            v[k] = r.choice(cats)
+        elif k in sp["opt"] and r.random() < 0.3:
+            v[k] = None
+        else:
+            v[k] = r.choice([wide(r), r.choice(BOUND + EXTREME), wide(r)])
+    return v
+
+
+def build_inputs(cid, r, mmr):
+    """Hand-written branch cases (both sides) + one-field sweeps + random scenarios / mutations / wide inputs."""
+    sp = SPEC[cid]
+    cats = sp["cat"][1] if sp["cat"] else [None]
+    numeric = [k for k in sp["keys"] if not (sp["cat"] and k == sp["cat"][0])]
+    out, seen = [], set()
+
+    def add(v):
+        key = repr(tuple(v.items()))
+        if key not in seen:
+            seen.add(key)
+            out.append(v)
+
+    for ci, cv in enumerate(cats):
+        hd = ci if cid == "pivot" else (1 if ci == 0 else -1)
+        for ov in HAND[cid](hd, mmr):
+            add(mk(cid, cv, ov))
+    n_hand = len(out)
+    n = 0
+    for k in numeric:
+        for val in SWEEP + ([None] if k in sp["opt"] else []):
+            add(mk(cid, cats[n % len(cats)], {k: val}))
+            n += 1
+    n_sweep = len(out) - n_hand
+    target = max(CALC_MIN + 30, len(out) + (160 if cid in ("scale", "dca") else 80))
+    pattern = [0, 1, 1, 2, 1, 3, 2, 0, 1, 3]
+    i = tries = 0
+    while len(out) < target and tries < 20000:
+        tries += 1
+        kind = pattern[i % len(pattern)]
+        i += 1
+        if kind == 3:
+            add(wide_case(r, cid))
+            continue
+        cv, ov = SC[cid](r, mmr)
+        v = mk(cid, cv, ov)
+        for _ in range(kind):
+            v = mutate(r, cid, v)
+        add(v)
+    return out, dict(hand=n_hand, sweep=n_sweep, random=len(out) - n_hand - n_sweep)
+
+
+# ----------------------------------------------------------------- running the reference
+CALC_EXC = (ZeroDivisionError, ValueError, OverflowError)  # exactly what Page._compute() catches
+
+
+def run_case(cid, v, mmr):
+    keep = R.SET["mmr"]
+    R.SET["mmr"] = mmr
+    ctx = {}
+    try:
+        res = CALC_FN[cid](dict(v), ctx)
+    except CALC_EXC as e:
+        return {"in": v, "raised": type(e).__name__}
+    finally:
+        R.SET["mmr"] = keep
+    if isinstance(res, str):
+        if ctx:
+            raise SystemExit(f"{cid}: message with a non-empty ctx for {v}")
+        return {"in": v, "out": res, "ctx": ctx}
+    return {"in": v, "out": [[t, tn] for t, tn in res], "ctx": ctx}
+
+
+def outcome_kind(c):
+    return "raised:" + c["raised"] if "raised" in c else "message" if isinstance(c["out"], str) else "cells"
+
+
+# ----------------------------------------------------------------- coverage of the reference (line + every output string)
+TONE_NAMES = {"pos", "neg", "neu", "warn", "acc"}
+# tones every output cell must show at least once (derived from the ternaries / tone() calls in the reference)
+T3 = {"pos", "neg", "neu"}
+TONES_EXPECT = {
+    "quick": {0: T3, 1: T3, 2: {"neu"}},
+    "pnl": {0: T3, 3: T3, 4: {"warn", "neu"}, 5: T3, 6: T3, 7: T3, 8: {"warn"}, 9: {"neg"}},
+    "size": {5: {"neg", "neu"}, 8: {"pos", "neg"}},
+    "rr": {4: T3, 5: {"pos", "neu"}},
+    "scale": {3: {"pos", "neu"}, 4: {"warn", "neu"}, 5: T3, 6: T3},
+    "dca": {4: T3, 5: T3},
+    "liq": {},
+    "fund": {1: T3, 2: T3, 3: T3, 4: T3, 5: T3, 6: {"warn", "neu"}},
+    "comp": {0: T3, 1: T3, 2: T3, 5: T3},
+    "dd": {},
+    "kelly": {1: T3, 2: T3, 3: {"pos", "neg"}, 5: {"acc", "neg"}, 6: {"acc", "neg"}, 7: {"acc", "neg"}},
+    "fib": {0: {"neu"}, 4: {"warn"}, 8: {"acc"}},
+    "pivot": {},
+}
+
+
+def _code_objects(fn):
+    stack, out = [fn.__code__], []
+    while stack:
+        c = stack.pop()
+        out.append(c)
+        stack += [k for k in c.co_consts if hasattr(k, "co_code")]
+    return out
+
+
+def _executable_lines(fn):
+    import dis
+    lines = set()
+    for c in _code_objects(fn):
+        lines |= {ln for _, ln in dis.findlinestarts(c) if ln}
+    lines.discard(fn.__code__.co_firstlineno)  # the `def` line is not a statement of the body
+    return lines
+
+
+def trace_lines(runs):
+    """Executes runs = [(cid, v, mmr)] under sys.settrace; returns {cid: set(hit lines)} and the case results."""
+    code2cid = {c: cid for cid in CALC_ORDER for c in _code_objects(CALC_FN[cid])}
+    hits = {cid: set() for cid in CALC_ORDER}
+
+    def tracer(frame, event, arg):
+        cid = code2cid.get(frame.f_code)
+        if cid is None:
+            return None
+
+        def local(frame, event, arg):
+            if event == "line":
+                hits[cid].add(frame.f_lineno)
+            return local
+
+        return local
+
+    results = []
+    sys.settrace(tracer)
+    try:
+        for cid, v, mmr in runs:
+            results.append(run_case(cid, v, mmr))
+    finally:
+        sys.settrace(None)
+    return hits, results
+
+
+def line_coverage(hits):
+    return {cid: [len(hits[cid] & _executable_lines(CALC_FN[cid])), len(_executable_lines(CALC_FN[cid]))]
+            for cid in CALC_ORDER if cid in hits}
+
+
+def _alts(node):
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return [re.escape(node.value)]
+    if isinstance(node, ast.IfExp):
+        return _alts(node.body) + _alts(node.orelse)
+    if isinstance(node, ast.JoinedStr):
+        combos = [""]
+        for part in node.values:
+            if isinstance(part, ast.Constant):
+                alts = [re.escape(part.value)]
+            else:
+                alts = _alts(part.value) if isinstance(part.value, ast.IfExp) else [".*"]
+                alts = alts or [".*"]
+            combos = [c + a for c in combos for a in alts]
+        return combos
+    return []
+
+
+def string_patterns(cid):
+    """Every user-visible string the reference function can produce (messages, verdicts, labels, word cells) as a
+    list of full-match regexes (f-string fields become `.*`, `a if c else b` inside a field is expanded)."""
+    tree = ast.parse((ROOT / "reference" / "trader_calc.py").read_text(encoding="utf-8"))
+    fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "c_" + cid)
+    pats = []
+
+    def literal_text(node):
+        if isinstance(node, ast.Constant):
+            return node.value
+        return "".join(p.value for p in node.values if isinstance(p, ast.Constant))
+
+    def walk(node):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            if re.search("[A-Za-z]", node.value) and node.value not in TONE_NAMES | {"verdict", "labels"}:
+                # a fragment such as " - inside the OTE zone" is spliced into a longer f-string: substring match
+                pats.extend((".*" + a + ".*") if node.value.startswith(" ") else a for a in _alts(node))
+            return
+        if isinstance(node, ast.JoinedStr):
+            if re.search("[A-Za-z]", literal_text(node)):
+                pats.extend(_alts(node))
+            return
+        if isinstance(node, ast.Subscript):
+            walk(node.value)  # v["side"], ctx["verdict"]: the key is not an output
+            return
+        if isinstance(node, ast.Compare):
+            return  # v["side"] == "Up move", "OTE" in lab: not outputs
+        for ch in ast.iter_child_nodes(node):
+            walk(ch)
+
+    for st in fn.body:
+        walk(st)
+    return sorted(set(pats))
+
+
+def _strings(o, acc):
+    if isinstance(o, str):
+        acc.add(o)
+    elif isinstance(o, dict):
+        for v in o.values():
+            _strings(v, acc)
+    elif isinstance(o, (list, tuple)):
+        for v in o:
+            _strings(v, acc)
+    return acc
+
+
+def pattern_coverage(cid, cases):
+    texts = set()
+    for c in cases:
+        _strings(c.get("out"), texts)
+        _strings(c.get("ctx"), texts)
+    pats = string_patterns(cid)
+    miss = [p for p in pats if not any(re.fullmatch(p, t, re.S) for t in texts)]
+    return len(pats) - len(miss), len(pats), miss
+
+
+def tone_gaps(cid, cases):
+    seen = {}
+    for c in cases:
+        if isinstance(c.get("out"), list):
+            for i, (_, tn) in enumerate(c["out"]):
+                seen.setdefault(i, set()).add(tn)
+    return {i: sorted(want - seen.get(i, set())) for i, want in TONES_EXPECT[cid].items() if want - seen.get(i, set())}
+
+
+# ----------------------------------------------------------------- file writer / generator
+def write_calc_doc(path, meta_, sections, alt):
+    parts = ['{"_meta":' + dumps(meta_), '"settings":' + dumps(CALC_SETTINGS), '"settings_alt":' + dumps({"mmr": MMR_ALT})]
+    for cid, rows in sections.items():
+        parts.append(f'"{cid}":[\n' + ",\n".join(dumps(jn(c)) for c in rows) + "\n]")
+    parts.append('"alt":{\n' + ",\n".join(f'"{cid}":[\n' + ",\n".join(dumps(jn(c)) for c in rows) + "\n]"
+                                          for cid, rows in alt.items()) + "\n}")
+    data = (",\n".join(parts) + "}\n").encode("utf-8")
+    if len(data) >= MAX_BYTES:
+        raise SystemExit(f"{path.name}: {len(data)} bytes, limit is {MAX_BYTES}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    return len(data)
+
+
+def calc_meta(name, ids, sections, alt, builds, cov, pat):
+    return dict(file=name, generator="tools/gen_extra_golden.py", phase="02 (calculators)", rng_seed=SEED,
+                python=platform.python_version(), implementation=platform.python_implementation(),
+                reference="reference/trader_calc.py", calculators=ids, min_cases_per_calculator=CALC_MIN,
+                settings=CALC_SETTINGS, settings_alt=dict(mmr=MMR_ALT),
+                cases={cid: len(sections[cid]) for cid in ids}, alt_cases={cid: len(alt[cid]) for cid in alt},
+                outcomes={cid: histogram(outcome_kind(c) for c in sections[cid]) for cid in ids},
+                alt_outcomes={cid: histogram(outcome_kind(c) for c in alt[cid]) for cid in alt},
+                build=builds, line_coverage=cov, string_coverage=pat,
+                note="inputs: required fields never null, optional fields may be null, all numbers finite floats; "
+                     "raised = exception class Page._compute() catches (ZeroDivisionError/ValueError/OverflowError)")
+
+
+def gen_calculators():
+    docs = {}
+    for name, ids in CALC_FILES.items():
+        r = random.Random(SEED)
+        runs, builds = [], {}
+        for cid in ids:
+            ins, builds[cid] = build_inputs(cid, r, MMR_MAIN)
+            runs += [(cid, False, v, MMR_MAIN) for v in ins]
+            if cid in ALT_IDS:
+                ins, builds[cid + "@alt"] = build_inputs(cid, r, MMR_ALT)
+                runs += [(cid, True, v, MMR_ALT) for v in ins]
+        hits, results = trace_lines([(cid, v, m) for cid, _, v, m in runs])
+        sections, alt = {cid: [] for cid in ids}, {}
+        for (cid, is_alt, _, _), res in zip(runs, results):
+            (alt.setdefault(cid, []) if is_alt else sections[cid]).append(res)
+        cov = line_coverage(hits)
+        pat = {cid: pattern_coverage(cid, sections[cid] + alt.get(cid, []))[:2] for cid in ids}
+        docs[name] = dict(ids=ids, sections=sections, alt=alt, builds=builds, cov={c: cov[c] for c in ids}, pat=pat)
+    return docs
+
+
+def untag_deep(o):
+    if isinstance(o, dict):
+        return {k: untag_deep(v) for k, v in o.items()}
+    if isinstance(o, list):
+        return [untag_deep(v) for v in o]
+    return untag(o) if isinstance(o, str) else o
+
+
+def verify_calculators(out_dir, check, counts):
+    """Re-reads golden/calculators.json and every calculators_extra*.json and recomputes each case with the reference."""
+    g = load_doc(ROOT / "golden" / "calculators.json")
+    n = 0
+    for cid in CALC_ORDER:
+        for i, c in enumerate(g[cid]):
+            n += 1
+            check(same(jn(run_case(cid, c["in"], g["settings"]["mmr"])), c), f"golden/calculators.json {cid} #{i}")
+        for i, c in enumerate(g["alt"].get(cid, [])):
+            n += 1
+            check(same(jn(run_case(cid, c["in"], g["settings_alt"]["mmr"])), c), f"golden/calculators.json alt {cid} #{i}")
+    counts["originals"] = counts.get("originals", "") + f", calculators ({n} cases)"
+
+    summary = {}
+    for name, ids in CALC_FILES.items():
+        d = load_doc(out_dir / name)
+        check(d["settings"] == CALC_SETTINGS and d["settings_alt"] == {"mmr": MMR_ALT}, f"{name}: settings / settings_alt")
+        check(list(d) == ["_meta", "settings", "settings_alt"] + ids + ["alt"], f"{name}: top-level keys {list(d)}")
+        check(d["_meta"]["calculators"] == ids, f"{name}: _meta.calculators")
+        alt_ids = [c for c in ids if c in ALT_IDS]
+        check(list(d["alt"]) == alt_ids, f"{name}: alt keys {list(d['alt'])}")
+        runs, flat = [], []
+        for cid in ids:
+            check(len(d[cid]) >= CALC_MIN, f"{name}: {cid} has {len(d[cid])} < {CALC_MIN} cases")
+            for c in d[cid]:
+                runs.append((cid, c["in"], MMR_MAIN))
+                flat.append((cid, c))
+            if cid in ALT_IDS:
+                check(len(d["alt"][cid]) >= CALC_MIN, f"{name}: alt {cid} has {len(d['alt'][cid])} < {CALC_MIN} cases")
+                for c in d["alt"][cid]:
+                    runs.append((cid, c["in"], MMR_ALT))
+                    flat.append((cid + "@alt", c))
+        hits, results = trace_lines(runs)
+        seen_in = set()
+        for (tag, c), res in zip(flat, results):
+            cid = tag.split("@")[0]
+            check(same(jn(res), c), f"{name} {tag} {c['in']}")
+            keys = SPEC[cid]["keys"]
+            check(list(c["in"]) == keys, f"{name} {tag}: input keys {list(c['in'])}")
+            check(set(c) in ({"in", "out", "ctx"}, {"in", "raised"}), f"{name} {tag}: case keys {sorted(c)}")
+            check(c.get("raised", "ZeroDivisionError") in {e.__name__ for e in CALC_EXC}, f"{name} {tag}: raised {c.get('raised')}")
+            key = (tag, repr(tuple(c["in"].items())))
+            check(key not in seen_in, f"{name} {tag}: duplicate input {c['in']}")
+            seen_in.add(key)
+            for k, val in c["in"].items():
+                if SPEC[cid]["cat"] and k == SPEC[cid]["cat"][0]:
+                    check(val in SPEC[cid]["cat"][1], f"{name} {tag}: bad {k}={val!r}")
+                elif val is None:
+                    check(k in SPEC[cid]["opt"], f"{name} {tag}: required {k} is null")
+                else:
+                    check(type(val) is float and math.isfinite(val), f"{name} {tag}: {k}={val!r} is not a finite float")
+        cov = line_coverage(hits)
+        for cid in ids:
+            check(cov[cid][0] == cov[cid][1], f"{name}: {cid} line coverage {cov[cid]} (lines not hit: "
+                  f"{sorted(_executable_lines(CALC_FN[cid]) - hits[cid])})")
+            allc = d[cid] + d["alt"].get(cid, [])
+            hit, tot, miss = pattern_coverage(cid, allc)
+            check(not miss, f"{name}: {cid} output strings never produced: {miss}")
+            check(not tone_gaps(cid, allc), f"{name}: {cid} tones never shown: {tone_gaps(cid, allc)}")
+            kinds = histogram(outcome_kind(c) for c in d[cid])
+            check({"cells", "message"} <= set(kinds), f"{name}: {cid} outcomes {kinds}")
+            check(d["_meta"]["line_coverage"][cid] == cov[cid], f"{name}: _meta.line_coverage[{cid}]")
+            check(d["_meta"]["string_coverage"][cid] == [hit, tot], f"{name}: _meta.string_coverage[{cid}]")
+            summary[cid] = f"{len(d[cid])}" + (f"+{len(d['alt'][cid])}alt" if cid in d["alt"] else "")
+    counts["calculators_extra"] = summary
 
 
 def generate(out_dir):
@@ -795,6 +1734,9 @@ def generate(out_dir):
         "mc_extra.json", rng=len(rng_rows), runs=len(runs), tie_ns=ties,
         note="seeds >= 2^63 are written as floats (Dart decodes them as double -> BigInt.from)"),
         {"rng": rng_rows, "runs": runs})
+    for name, d in gen_calculators().items():
+        sizes[name] = write_calc_doc(out_dir / name, calc_meta(name, d["ids"], d["sections"], d["alt"], d["builds"],
+                                                              d["cov"], d["pat"]), d["sections"], d["alt"])
     return sizes
 
 
@@ -811,7 +1753,7 @@ def verify(out_dir):
             problems.append(msg)
 
     counts = {}
-    for name in FILES:
+    for name in ALL_FILES:
         p = out_dir / name
         check(p.exists() and p.stat().st_size < MAX_BYTES, f"{name}: missing or >= 1 MB")
     # --- originals: sanity check that this loader + Python reproduce the frozen goldens (catches version drift)
@@ -887,13 +1829,14 @@ def verify(out_dir):
         check(same(jn(list(got)), [c["idxs"], c["cols"], c["finals"], c["mdds"]]), f"mc_extra run {a}")
         check(c["mt_key"] == key_from_seed(seed), f"mc_extra run key {a}")
     counts["mc_extra"] = f"{len(d['rng'])} rng + {len(d['runs'])} runs"
+    verify_calculators(out_dir, check, counts)
     if problems:
         raise SystemExit("VERIFY FAILED:\n  " + "\n  ".join(problems))
     return counts
 
 
 def digest(out_dir):
-    return {n: hashlib.sha256((out_dir / n).read_bytes()).hexdigest()[:16] for n in FILES}
+    return {n: hashlib.sha256((out_dir / n).read_bytes()).hexdigest()[:16] for n in ALL_FILES}
 
 
 def main():
