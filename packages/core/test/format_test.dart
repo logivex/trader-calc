@@ -100,13 +100,18 @@ void main() {
     });
   }, skip: isPorted(() => pyRound(1)) ? false : 'pyRound not ported yet');
 
-  // TODO(port): phase 04 adds the helpers; then check their rows the same way:
-  // num -> fmtNum, ax -> fmtAxis, dflt -> fmtDefault, money -> fmtMoney,
-  // smoney -> fmtSMoney, pct -> fmtPct, tone -> toneOf (`out` is the exact
-  // string; `x` may be the tagged "NaN" / "Infinity" / "-Infinity").
-  test(
-    'format_extra: helper rows (num, ax, dflt, money, smoney, pct, tone)',
-    () {},
-    skip: 'helpers are added in phase 04',
-  );
+  group('format_extra.json (helpers)', () {
+    String? str(Map<String, dynamic> c, String Function(double) f) {
+      final got = f(_x(c['x']));
+      return got == c['out'] ? null : '$c -> "$got"';
+    }
+
+    checkRows('num', (c) => str(c, fmtNum));
+    checkRows('ax', (c) => str(c, fmtAxis));
+    checkRows('dflt', (c) => str(c, fmtDefault));
+    checkRows('money', (c) => str(c, fmtMoney));
+    checkRows('smoney', (c) => str(c, fmtSMoney));
+    checkRows('pct', (c) => str(c, fmtPct));
+    checkRows('tone', (c) => str(c, toneOf));
+  });
 }
