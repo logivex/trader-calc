@@ -4,3 +4,4 @@
 
 # Golden vectors are generated data: keep diffs quiet.
 golden/*.json linguist-generated=true -diff
+golden/extra/*.json linguist-generated=true -diff
