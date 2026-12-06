@@ -5,6 +5,13 @@ import 'golden/golden_util.dart';
 
 /// Hand-checked against CPython 3.13 (`python3 -c 'print(f"{0.125:.2f}")'`, ...).
 /// These are the edge cases where Python and JS/Dart-style formatting differ.
+double _x(Object? v) => switch (v) {
+      'NaN' => double.nan,
+      'Infinity' => double.infinity,
+      '-Infinity' => double.negativeInfinity,
+      _ => (v as num).toDouble(),
+    };
+
 void main() {
   final ported = isPorted(() => fmtFixed(1, 2));
 
@@ -45,4 +52,59 @@ void main() {
       expect(pyRound(0.5), 0);
     });
   }, skip: ported ? false : 'format helpers not ported yet');
+
+  // golden/extra/format_extra.json: one test per `fn`, all rows of that `fn`
+  // inside it (thousands of rows; the first 10 mismatches are reported).
+  final extraDoc = loadGolden('extra/format_extra') as Map<String, dynamic>;
+  final extra =
+      (extraDoc['cases'] as List<dynamic>).cast<Map<String, dynamic>>();
+
+  void checkRows(String fn, String? Function(Map<String, dynamic>) diff) {
+    test('format_extra: $fn rows', () {
+      final bad = <String>[];
+      for (final c in extra) {
+        if (c['fn'] != fn) continue;
+        final d = diff(c);
+        if (d != null) bad.add(d);
+      }
+      expect(bad.take(10).toList(), isEmpty,
+          reason: '${bad.length} rows differ');
+    });
+  }
+
+  group('format_extra.json', () {
+    checkRows('fixed', (c) {
+      final got = fmtFixed(
+        _x(c['x']),
+        c['decimals'] as int,
+        grouping: c['grouping'] as bool,
+        showPlus: c['plus'] as bool,
+      );
+      return got == c['out'] ? null : '$c -> "$got"';
+    });
+  }, skip: ported ? false : 'fmtFixed not ported yet');
+
+  group('format_extra.json (g)', () {
+    checkRows('g', (c) {
+      final got = fmtG(_x(c['x']), significant: c['significant'] as int);
+      return got == c['out'] ? null : '$c -> "$got"';
+    });
+  }, skip: isPorted(() => fmtG(1)) ? false : 'fmtG not ported yet');
+
+  group('format_extra.json (round)', () {
+    checkRows('round', (c) {
+      final got = pyRound(_x(c['x']));
+      return got == (c['out'] as num).toDouble() ? null : '$c -> $got';
+    });
+  }, skip: isPorted(() => pyRound(1)) ? false : 'pyRound not ported yet');
+
+  // TODO(port): phase 04 adds the helpers; then check their rows the same way:
+  // num -> fmtNum, ax -> fmtAxis, dflt -> fmtDefault, money -> fmtMoney,
+  // smoney -> fmtSMoney, pct -> fmtPct, tone -> toneOf (`out` is the exact
+  // string; `x` may be the tagged "NaN" / "Infinity" / "-Infinity").
+  test(
+    'format_extra: helper rows (num, ax, dflt, money, smoney, pct, tone)',
+    () {},
+    skip: 'helpers are added in phase 04',
+  );
 }

@@ -20,3 +20,28 @@ Comparison rules
   should match to the last bit).
 - `"Infinity"`, `"-Infinity"`, `"NaN"` are JSON strings standing for the float values.
 - Tuples are JSON lists; integer dict keys (percentiles in `ctx.mc.bands`) are JSON strings.
+
+## `extra/` - extra vectors (generated once, then frozen)
+
+`golden/extra/` holds additional vectors that probe what the originals do not reach: validation and error branches,
+boundary values, and random inputs. They come from `tools/gen_extra_golden.py`, which runs `reference/trader_calc.py`
+(Tk stubbed) with `random.Random(12345)`; every file is below 1 MB. Like the originals they are **frozen**: they are not
+regenerated in CI and are not edited by hand. A re-run must give byte-identical files, and `python3 tools/gen_extra_golden.py
+--verify-only` re-checks every case against the reference. "Golden green" means the originals **and** these files.
+
+The case shapes are those of the originals. Only the top level differs: `{"_meta": {...}, "cases": [...]}` (the originals
+are bare arrays); `mc_extra.json` keeps the `rng` / `runs` sections of `mc.json` next to `_meta`. `_meta` records the CPython
+and Unicode versions. The same comparison rules as above apply.
+
+| file | content |
+|---|---|
+| `extra/parse_extra.json` | `parse`: hand-picked traps (every Unicode whitespace, minus/dash look-alikes, Nd digits of several scripts, `k/m/b` incl. the Kelvin sign, double limits) plus random valid shapes and mutations |
+| `extra/expression_extra.json` | `calc_eval` + `fmt_calc` + `raw_calc` (same fields as `expression.json`): every error message, python-vs-dart traps, deep nesting, a grammar-based random set. `fmt_raised` / `raw_raised` mark a result the reference itself cannot format (`inf`) |
+| `extra/format_extra.json` | `{fn, x, ..., out}` rows. `fixed` (`decimals` 0-8, `grouping`, `plus`) and `g` (`significant` 1-17) cover exact ties, `-0.0`, tiny, huge and non-finite values; `num`, `ax`, `dflt`, `money`, `smoney`, `pct`, `tone` and `round` rows cover the helpers |
+| `extra/mc_extra.json` | `rng`: seeds from 0 to 2^64 and negatives, `first` + two `windows` across the 312/624-draw state refills; `runs`: `mc_run` with `n` values that hit exact `.5` ties in `round(i*n/k)` |
+
+Notes for readers of the JSON
+- `x` is the JSON string `"NaN"`, `"Infinity"` or `"-Infinity"` for non-finite inputs, and so is any such output.
+- Seeds >= 2^63 are plain floats in the file (Dart's `jsonDecode` returns a `double` for them): convert with `BigInt.from`.
+- Expression cases that depend on Python's recursion limit stay far from its edge (about 164 nested brackets).
+
