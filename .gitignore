@@ -22,9 +22,7 @@ packages/core/pubspec.lock
 .DS_Store
 Thumbs.db
 
-# The original Python implementation lives OUTSIDE this repository; keep it out for good.
+# The original Python app is committed under reference/ (read-only behavioural reference).
 /calculator/
-/reference/
-*.py
 __pycache__/
 *.pyc
