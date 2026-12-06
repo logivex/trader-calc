@@ -3,9 +3,9 @@
 - [x] 00 reference
 - [x] 01 extra golden A
 - [x] 02 extra golden calculators
-- [ ] 03 format fixed
-- [ ] 04 format g+helpers
-- [ ] 05 numparse
+- [x] 03 format fixed
+- [x] 04 format g+helpers
+- [x] 05 numparse
 - [ ] 06 expression A
 - [ ] 07 expression B
 - [ ] 08 mt19937
@@ -37,3 +37,6 @@
 - Pinned quirks: kelly streak/n 0 means blank but 0.5 truncates to 0 and fails; comp int(n) truncates and add=-0.0 is blank; liq verdict uses {lev:g} ("1.23457e+06x"); scale gross can underflow to 0.0 (tone neu); fund -0.0 prints "-0.00"/neu; fib OTE edges are float-exact.
 - Extras here were made with CPython 3.12.3 (part A: 3.13.18, other unidata): do NOT re-run the full generator over golden/extra on another Python, it would rewrite part A's _meta; run with --out DIR and copy only calculators_extra*.json.
 - Dart calculators test now loads the three extra files (main + alt groups, skipped until a calculator is registered); dart format/analyze/test were NOT run (no Dart here).
+- Phase 05: parseNumber ported; non-ASCII Nd digits go through a generated table of 67 digit-zero code points (Unicode 15.0/15.1); whitespace is Python's `\s` set spelled out; suffix check lists U+212A explicitly (no toLowerCase).
+- Phases 03/04 are ticked here (merged as PR #10 and #11); their notes: fmtG/fmtFixed print `+nan`/`+inf` only via fmtFixed showPlus, pyRound throws on NaN/inf, toneOf returns String.
+- Dart `double.parse` is only reached after the ASCII regex gate, so its own grammar (hex, Infinity, whitespace) never matters; precision of very long digit strings is checked only by the extras in CI.
