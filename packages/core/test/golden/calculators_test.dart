@@ -34,19 +34,34 @@ void _check(String id, Map<String, dynamic> c, Settings s) {
   expectGolden(outcomeToJson(runCalculator(id, input, s)), expected);
 }
 
-void main() {
-  final golden = loadGolden('calculators') as Map<String, dynamic>;
-  final defaults = _settings(golden['settings'] as Map<String, dynamic>);
+/// `golden/extra/calculators_extra*.json` use the shape of `calculators.json`
+/// (`settings`, `settings_alt`, one list per calculator, `alt`) but are split
+/// over several files to stay below 1 MB; each file holds a subset of the
+/// calculators.
+const _extraFiles = [
+  'extra/calculators_extra',
+  'extra/calculators_extra_2',
+  'extra/calculators_extra_3',
+];
+
+void _registerGroups(
+  Map<String, dynamic> doc, {
+  String label = '',
+  bool subset = false,
+}) {
+  final defaults = _settings(doc['settings'] as Map<String, dynamic>);
   final alt = defaults.copyWith(
-    mmr: ((golden['settings_alt'] as Map<String, dynamic>)['mmr'] as num)
+    mmr: ((doc['settings_alt'] as Map<String, dynamic>)['mmr'] as num)
         .toDouble(),
   );
-  final altCases = golden['alt'] as Map<String, dynamic>;
+  final altCases = doc['alt'] as Map<String, dynamic>;
 
   for (final id in calculatorIds) {
+    final raw = doc[id] as List<dynamic>?;
+    if (raw == null && subset) continue;
+    final cases = raw!.cast<Map<String, dynamic>>();
     final ported = calculators.containsKey(id);
-    group('calculator "$id"', () {
-      final cases = (golden[id] as List<dynamic>).cast<Map<String, dynamic>>();
+    group('calculator "$id"$label', () {
       for (var i = 0; i < cases.length; i++) {
         test('case $i', () => _check(id, cases[i], defaults));
       }
@@ -58,5 +73,16 @@ void main() {
             'alt settings (mmr=1.25) case $i', () => _check(id, extra[i], alt));
       }
     }, skip: ported ? false : 'not ported yet');
+  }
+}
+
+void main() {
+  _registerGroups(loadGolden('calculators') as Map<String, dynamic>);
+  for (final name in _extraFiles) {
+    _registerGroups(
+      loadGolden(name) as Map<String, dynamic>,
+      label: ' (golden/extra)',
+      subset: true,
+    );
   }
 }

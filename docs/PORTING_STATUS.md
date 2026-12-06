@@ -2,7 +2,7 @@
 
 - [x] 00 reference
 - [x] 01 extra golden A
-- [ ] 02 extra golden calculators
+- [x] 02 extra golden calculators
 - [ ] 03 format fixed
 - [ ] 04 format g+helpers
 - [ ] 05 numparse
@@ -32,3 +32,8 @@
 - Recursion is frame-based in Python (about 164 nested "(", 246 chained "sin ", 987 unary "-"); extras pin 120 ok/200 error, 100/400, 500/2000: Dart's limit must fit that (WP3's 200-300 is too high for brackets).
 - Pinned traps: parse whitespace is Python's \s (U+001C-1F, U+0085 yes; U+FEFF, U+200B, U+180E no); U+212A (Kelvin) lowercases to "k"; astral Nd digits (U+1D7CE..) are valid; ax(999999999) is "1e+03M".
 - Dart side: seeds >= 2^63 in mc_extra decode as double (BigInt.from); format_extra helper rows (num/ax/dflt/money/smoney/pct/tone) get wired in phase 04; extras were made with CPython 3.13.18 (goldens: 3.12.3), originals re-verified under it.
+- Phase 02: Appendix A-E are absent from AGENTS.md, so "every branch" was derived from the reference itself: gen_extra_golden.py --verify-only fails unless every executable line of c_quick..c_pivot, every message/verdict/label string (AST scan) and the expected tone sets are hit. c_mc is not in calculators_extra (calculators.json has no mc either); mc stays with mc_extra/mc_full.
+- calculators_extra*.json (3 files, < 1 MB each): only ZeroDivisionError occurs (pnl fee=+-100; size dist+2*fee==0; dca avg==0 after underflow; comp 1+g==1; dd peak==0; kelly rr==0). Dart needs the `_div` helper there and must still return inf/nan like Python elsewhere: about 130 cases print "inf"/"-inf"/"nan" cells (num(nan) is "nan"), so the format phases must match.
+- Pinned quirks: kelly streak/n 0 means blank but 0.5 truncates to 0 and fails; comp int(n) truncates and add=-0.0 is blank; liq verdict uses {lev:g} ("1.23457e+06x"); scale gross can underflow to 0.0 (tone neu); fund -0.0 prints "-0.00"/neu; fib OTE edges are float-exact.
+- Extras here were made with CPython 3.12.3 (part A: 3.13.18, other unidata): do NOT re-run the full generator over golden/extra on another Python, it would rewrite part A's _meta; run with --out DIR and copy only calculators_extra*.json.
+- Dart calculators test now loads the three extra files (main + alt groups, skipped until a calculator is registered); dart format/analyze/test were NOT run (no Dart here).
