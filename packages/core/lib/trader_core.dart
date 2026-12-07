@@ -6,6 +6,8 @@ library;
 
 export 'src/calculators/c_pnl.dart';
 export 'src/calculators/c_quick.dart';
+export 'src/calculators/c_rr.dart';
+export 'src/calculators/c_size.dart';
 export 'src/calculators/registry.dart';
 export 'src/expression.dart';
 export 'src/format.dart';
