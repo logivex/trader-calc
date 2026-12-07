@@ -9,7 +9,7 @@
 - [x] 06 expression A
 - [x] 07 expression B
 - [x] 08 mt19937
-- [ ] 09 stats
+- [x] 09 stats
 - [ ] 10 mcRun
 - [ ] 11 messages scaffold
 - [ ] 12 quick+pnl
@@ -47,3 +47,6 @@
 - Dart NOT run by the author (not installed): Python mirror of the Dart code matched all 2835 golden+extra cases incl. fmt/raw; untested: BigInt.toDouble rounding for n! and double.parse on absurd exponents. The Nd digit table is copied from numparse (private there); dedupe in a later chore PR.
 - Phase 08: `MersenneTwister.keyFromSeed` takes `num`: ints (|seed| < 2^63, `int.minValue` via BigInt) and doubles (truncated toward zero like `int(x)`; |x| >= 2^63 via `BigInt.from`); non-finite throws ArgumentError. The mc_test TODO about checking keys of seeds >= 2^63 can now call `keyFromSeed(seed)` directly (test file left untouched).
 - Python mirror of the Dart algorithm matched all 20 rng cases (golden/mc.json + mc_extra.json incl. the 312/624 windows) and CPython's own `random.Random(seed).random()`; Dart NOT run by the author.
+- Phase 09: pctl, pStreak, tradeResult, Trade (only `pnl` and `r`, the fields the statistics read), JournalStats, journalStats done; stats_test.dart now wires p_streak/trade_result/journal_stats (its own TODO). mcRun is still missing (phase 10).
+- Neumaier `pySum` (public, in stats.dart) IS needed: plain summation misses 5 of the 64 p_streak cases (`1 - sum(dp)` near 1e-9) at the 1e-12 relative tolerance; with it all 64 are bit-exact. Reuse it for `c_mc` and every other `sum()` of floats.
+- Python mirror matched all 103 stats.json cases (Dart NOT run). pctl keeps Python's negative-index rule via `_at` (callers only pass 0..100); pStreak with k < 1 throws RangeError like the reference's IndexError.
