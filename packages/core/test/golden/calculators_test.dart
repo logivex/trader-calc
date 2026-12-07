@@ -122,6 +122,13 @@ void _registerGroups(
 }
 
 void main() {
+  test('registry holds exactly the 13 calculators of calculatorIds', () {
+    expect(calculatorIds.length, 13);
+    expect(calculators.length, 13);
+    expect(calculators.keys.toSet(), calculatorIds.toSet());
+    expect(calculators.containsKey('mc'), isFalse);
+  });
+
   _registerGroups(loadGolden('calculators') as Map<String, dynamic>);
   for (final name in _extraFiles) {
     _registerGroups(

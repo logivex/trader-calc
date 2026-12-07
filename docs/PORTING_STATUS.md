@@ -19,7 +19,7 @@
 - [x] 16 comp+dd
 - [x] 17 kelly
 - [x] 18 mc calc
-- [ ] 19 fib+pivot
+- [x] 19 fib+pivot
 - [ ] 20+ app layer
 
 ## Notes for next phase
@@ -87,3 +87,8 @@
 - mc_test.dart got a new group 'c_mc (golden/mc_full.json)' (all 5 cases: cells, tones, ctx incl. bands, verdict/label/message Msg checks); calculators_test.dart is unchanged (mc is not in the registry). No mc group exists in golden/extra (only mcRun runs).
 - Python mirror of the Dart cMc (reference mc_run/pctl underneath) matched all 5 mc_full cases exactly (cells, tones, ctx.mc bands, labels, verdict); Dart NOT run (not installed): dart format/analyze/test and flutter test untested.
 - Base note: this patch is relative to main AFTER phases 14-17 are merged.
+- Phase 19: cFib/cPivot done, registered and exported; the registry now holds exactly the 13 calculators (`mc` stays out, see phase 18); the app's home screen reads `calculators.length`, so it now shows 13 of 13. New test in calculators_test.dart checks 13 entries, keys == calculatorIds and no `mc`. No new Msg keys (fib.* x4 and pivot.high_low from phase 11 already had en + fa).
+- fib: `fibLevels` (12 ratios + English row labels, same order as Python FIB, public in c_fib.dart) and `fibPrice` are exported for the app's level table; the labels stay English captions (OTE/EXT drive the tone), localising them is a UI task. ctx.fib is `[hi, lo, up(bool), cur|null]`; verdict only when `cur` is given (`fib.at`, `fib.at_ote` with tone warn, `fib.outside`); ratio uses `div` (rng > 0, never raises in practice).
+- pivot: ctx.piv is R3,R2,R1,PP,S1,S2,S3 (label, price, tone); cells are R3,S3,R2,S2,R1,S1,PP,Range; any method other than Classic/Woodie/Fibonacci is Camarilla, as in Python. No golden case raises; no alt group exists (mmr unused).
+- Python mirror of the Dart code matched all 698 fib+pivot cases (main, extra, extra_3) and checked the FIB table against the reference literally; Dart NOT run (not installed): dart format/analyze/test and flutter test untested.
+- All 14 calculators (13 + mc) are ported; next: UI/app work. Base note: this patch is relative to main AFTER phases 14-18 are merged.

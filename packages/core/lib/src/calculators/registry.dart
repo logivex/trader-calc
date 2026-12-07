@@ -3,9 +3,11 @@ import '../settings.dart';
 import 'c_comp.dart';
 import 'c_dca.dart';
 import 'c_dd.dart';
+import 'c_fib.dart';
 import 'c_fund.dart';
 import 'c_kelly.dart';
 import 'c_liq.dart';
+import 'c_pivot.dart';
 import 'c_pnl.dart';
 import 'c_quick.dart';
 import 'c_rr.dart';
@@ -50,6 +52,8 @@ final Map<String, CalcFn> calculators = <String, CalcFn>{
   'comp': cComp,
   'dd': cDd,
   'kelly': cKelly,
+  'fib': cFib,
+  'pivot': cPivot,
 };
 
 /// Runs calculator [id]. Domain failures (division by zero, bad math) must be
