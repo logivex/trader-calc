@@ -6,8 +6,8 @@
 - [x] 03 format fixed
 - [x] 04 format g+helpers
 - [x] 05 numparse
-- [ ] 06 expression A
-- [ ] 07 expression B
+- [x] 06 expression A
+- [x] 07 expression B
 - [ ] 08 mt19937
 - [ ] 09 stats
 - [ ] 10 mcRun
@@ -40,3 +40,8 @@
 - Phase 05: parseNumber ported; non-ASCII Nd digits go through a generated table of 67 digit-zero code points (Unicode 15.0/15.1); whitespace is Python's `\s` set spelled out; suffix check lists U+212A explicitly (no toLowerCase).
 - Phases 03/04 are ticked here (merged as PR #10 and #11); their notes: fmtG/fmtFixed print `+nan`/`+inf` only via fmtFixed showPlus, pyRound throws on NaN/inf, toneOf returns String.
 - Dart `double.parse` is only reached after the ASCII regex gate, so its own grammar (hex, Infinity, whitespace) never matters; precision of very long digit strings is checked only by the extras in CI.
+- Phases 06 and 07 were merged into ONE PR (one module per PR): expression.dart is complete (tokenizer, parser, all functions, BigInt factorial, fmtCalc/rawCalc). Nesting limit `_maxDepth = 980` parser frames (about 163 brackets / 245 chained functions / 975 unary signs, like CPython's 1000-frame limit).
+- Traps: names never contain digits, so `log2(8)` is `log(2)*8` (golden pins it) and the `log2` branch is unreachable but ported; `_power` follows CPython float_pow special cases; `_pyMod` gives zero the divisor's sign; `_m1` turns Dart NaN/Infinity into Python's ValueError/OverflowError messages.
+- `log` = `log(x)/ln10` plus exact-power correction via `double.parse('1e$n')`; it differs from libm log10 by at most 1 ulp on 7 extras (log2/log inputs), invisible at 12 digits and inside the 1e-12 tolerance.
+- Decision/open question: fmtCalc/rawCalc throw ArgumentError for non-finite input (the reference raises OverflowError/ValueError); calcEval can return Infinity for ~1.7976931348623157e308, so the UI layer must guard before formatting.
+- Dart NOT run by the author (not installed): Python mirror of the Dart code matched all 2835 golden+extra cases incl. fmt/raw; untested: BigInt.toDouble rounding for n! and double.parse on absurd exponents. The Nd digit table is copied from numparse (private there); dedupe in a later chore PR.
