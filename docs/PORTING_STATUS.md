@@ -16,7 +16,7 @@
 - [x] 13 size+rr
 - [x] 14 scale+dca
 - [x] 15 liq+fund
-- [ ] 16 comp+dd
+- [x] 16 comp+dd
 - [ ] 17 kelly
 - [ ] 18 mc calc
 - [ ] 19 fib+pivot
@@ -72,3 +72,8 @@
 - liq: blank `mmr` -> `s.mmr` (alt group uses 1.25); NaN mmr fails `0 <= mmr < 100/lev` and gives liq.mmr. fund: `-pay`/`-total` use real negation so -0.0 prints `-0.00` with tone neu; margin cell is `-` unless `margin > 0`. No golden/extra case raises here (div only guards).
 - Python mirror of the Dart code matched all 1191 liq+fund cases (main, alt, extra, extra_2); Dart NOT run (not installed): dart format/analyze/test and flutter test untested.
 - Base note: the uploaded project.zip lacked phase 14, so phase-14.patch was applied locally first; this patch is relative to main AFTER phase 14 is merged (registry.dart/trader_core.dart/PORTING_STATUS.md depend on it).
+- Phase 16: cComp/cDd done, registered and exported; no new Msg keys (comp.* x5 and dd.* x6 from phase 11 already had en + fa). `comp.cell_never` is `Cell.fromMsg`; all other cells are plain strings as in Python.
+- comp: `int(n)` runs before validation: nan/inf throw CalcRaise('ValueError'/'OverflowError') (no golden case); n is truncated with `truncateToDouble` and only `toInt()`'d after the 1..1000 check (n up to 1e308 in extras). `add or 0` maps null/0/-0.0 to 0.0. The 11 golden raises are `log(2)/log(1+g)` with 1+g == 1.0, guarded by `div`.
+- dd: `dd` input wins; `div(peak-cur, peak)` raises for peak 0/-0.0 (7 golden raises); NaN d skips both early returns and lands in `dd.deep`, as in Python.
+- Python mirror of the Dart code matched all 647 comp+dd cases (main, alt, extra, extra_3; 18 raised); Dart NOT run (not installed): dart format/analyze/test and flutter test untested.
+- Base note: this patch is relative to main AFTER phases 14 and 15 are merged.
