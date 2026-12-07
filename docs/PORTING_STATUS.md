@@ -11,7 +11,7 @@
 - [x] 08 mt19937
 - [x] 09 stats
 - [x] 10 mcRun
-- [ ] 11 messages scaffold
+- [x] 11 messages scaffold
 - [ ] 12 quick+pnl
 - [ ] 13 size+rr
 - [ ] 14 scale+dca
@@ -52,3 +52,7 @@
 - Python mirror matched all 103 stats.json cases (Dart NOT run). pctl keeps Python's negative-index rule via `_at` (callers only pass 0..100); pStreak with k < 1 throws RangeError like the reference's IndexError.
 - Phase 10: mcRun done in stats.dart; `seed` is `num` (superset of WP5's `int`, needed for seeds >= 2^63 that arrive as doubles); `n < 1` throws ArgumentError (reference: ZeroDivisionError/IndexError; c_mc validates first). mc_test.dart now wires `runs` of mc.json and mc_extra.json (incl. mt_key) and ctx.mc (idxs + 5/25/50/75/95 bands via pctl) of the 3 valid mc_full cases.
 - mc_full.json is c_mc end to end: its result cards, labels, verdict and the 2 validation messages need the c_mc calculator and money/tone/fmt helpers, so they stay for phase 18. Python mirror matched all 54 runs (53 bit-exact; the 54th differs only in the golden's "Infinity" encoding) and the 3 valid mc_full ctx.mc; Dart NOT run.
+- Phase 11: `messages.dart` has 74 keys (`<calc>.<name>`, `page.*`); words that vary get their own key (`scale.target_above`/`_below`, `fib.at`/`fib.at_ote`), so no argument is ever translated. Build text with `Msg(key, args).en`, `Cell.fromMsg`, `CalcMessage.fromMsg`; `CalcCells(cells, ctx, verdictMsg, labelMsgs)` (labelMsgs is index-parallel to `ctx.labels`).
+- Every calculator PR must set `verdictMsg`/`labelMsgs`/`CalcMessage.msg`: calculators_test `_checkMsgs` fails otherwise. Word cells to build with `Cell.fromMsg`: size[8] Safe/Liq. before stop!, comp[4] Never, kelly[3] inf, kelly[5-7] `0% - no edge`, kelly[9] `~ {0} trades`, liq[3] `{0}% of margin`. Template args are the Python-formatted strings (e.g. `{lev:g}`, `{exp:+.2f}`), never `Msg`s.
+- messages_test.dart matches every golden message/verdict/label (calculators, extras, mc_full) to exactly one template of its calculator (Python mirror: 6895 texts, 0 mismatches); `mc.hit` and `mc.too_large` are in the allow-list (no golden reaches them). Persian copy in `app/lib/l10n/messages_fa.dart` is a first draft, needs native review; Persian digit conversion is not done yet (app settings phase).
+- Dart NOT run by the author (not installed): messages_test, messages_fa_test and the new `_checkMsgs` are untested; the table/regex logic was mirrored in Python. `mc` stays out of `calculators` (untouched). Chart placeholder text (`Chart appears when inputs are valid`) is not a key yet.

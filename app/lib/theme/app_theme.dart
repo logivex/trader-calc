@@ -10,7 +10,8 @@ const TextStyle numberStyle = TextStyle(
 );
 
 ThemeData buildTheme(Brightness brightness) {
-  final c = brightness == Brightness.dark ? TraderColors.dark : TraderColors.light;
+  final c =
+      brightness == Brightness.dark ? TraderColors.dark : TraderColors.light;
   final scheme = ColorScheme(
     brightness: brightness,
     primary: c.accent,
