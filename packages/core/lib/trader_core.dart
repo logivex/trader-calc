@@ -10,6 +10,7 @@ export 'src/calculators/c_dd.dart';
 export 'src/calculators/c_fund.dart';
 export 'src/calculators/c_kelly.dart';
 export 'src/calculators/c_liq.dart';
+export 'src/calculators/c_mc.dart';
 export 'src/calculators/c_pnl.dart';
 export 'src/calculators/c_quick.dart';
 export 'src/calculators/c_rr.dart';

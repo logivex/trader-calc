@@ -122,4 +122,56 @@ void main() {
       });
     }
   }, skip: ported ? false : 'MersenneTwister not ported yet');
+
+  // c_mc end to end: cells, tones, labels, verdict and ctx.mc of every case of
+  // golden/mc_full.json, plus the WP7 check that each text has a Msg whose
+  // English rendering equals the golden string.
+  group('c_mc (golden/mc_full.json)', () {
+    final full =
+        (loadGolden('mc_full') as List<dynamic>).cast<Map<String, dynamic>>();
+    for (var i = 0; i < full.length; i++) {
+      final c = full[i];
+      final v = normalizeInput(c['in'] as Map<String, dynamic>);
+      test('case $i seed ${v['seed']}', () {
+        final o = runMonteCarlo(v, const Settings());
+        switch (o) {
+          case CalcCells(
+              :final cells,
+              :final ctx,
+              :final verdictMsg,
+              :final labelMsgs
+            ):
+            expectGolden({
+              'out': [
+                for (final cell in cells) [cell.text, cell.tone.name],
+              ],
+              'ctx': ctx,
+            }, {
+              'out': c['out'],
+              'ctx': c['ctx'],
+            });
+            for (final cell in cells) {
+              if (cell.msg != null) expect(cell.msg!.en, cell.text);
+            }
+            final gctx = c['ctx'] as Map<String, dynamic>;
+            expect(verdictMsg!.en, (gctx['verdict'] as List)[0]);
+            final labels = gctx['labels'] as List;
+            expect(labelMsgs.length, labels.length);
+            for (var j = 0; j < labels.length; j++) {
+              if (labels[j] == null) {
+                expect(labelMsgs[j], isNull);
+              } else {
+                expect(labelMsgs[j]!.en, labels[j]);
+              }
+            }
+          case CalcMessage(:final message, :final msg):
+            expect(message, c['out']);
+            expect(msg, isNotNull);
+            expect(msg!.en, message);
+          case CalcRaised(:final kind):
+            expect(c['raised'], kind);
+        }
+      });
+    }
+  }, skip: ported ? false : 'MersenneTwister not ported yet');
 }
