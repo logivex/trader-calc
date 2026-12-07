@@ -2,6 +2,8 @@ import '../outcome.dart';
 import '../settings.dart';
 import 'c_pnl.dart';
 import 'c_quick.dart';
+import 'c_rr.dart';
+import 'c_size.dart';
 import 'calc_support.dart';
 
 /// Signature every calculator implements. [input] holds the field values by
@@ -32,6 +34,8 @@ const calculatorIds = <String>[
 final Map<String, CalcFn> calculators = <String, CalcFn>{
   'quick': cQuick,
   'pnl': cPnl,
+  'size': cSize,
+  'rr': cRr,
 };
 
 /// Runs calculator [id]. Domain failures (division by zero, bad math) must be

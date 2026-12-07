@@ -13,7 +13,7 @@
 - [x] 10 mcRun
 - [x] 11 messages scaffold
 - [x] 12 quick+pnl
-- [ ] 13 size+rr
+- [x] 13 size+rr
 - [ ] 14 scale+dca
 - [ ] 15 liq+fund
 - [ ] 16 comp+dd
@@ -60,3 +60,7 @@
 - `calculators/calc_support.dart` (internal, not exported) holds `div` (throws `CalcRaise('ZeroDivisionError')` for a zero divisor incl. -0.0), `direction`, `toneFor`; `runCalculator` turns `CalcRaise` into `CalcRaised`. Reuse `div` for every variable divisor in phases 13-19.
 - pnl trap: Python `(fee or 0)/100` turns `-0.0` into int 0, so Dart maps null/0/-0.0 to `0.0` before `/100` (otherwise fees would print "-0.00"). Only `be` can raise (fee = +-100): 5 extras pin it.
 - Python mirror of the Dart code matched all 1033 quick+pnl cases (main, alt, extra) incl. the 5 raised; Dart NOT run by the author (not installed): dart format/analyze/test and the new `_checkMsgs` on these two calculators are untested.
+- Phase 13: cSize/cRr done and registered; no new Msg keys (all 12 size.*/rr.* keys from phase 11 already had en + fa). The size cell 8 uses `Cell.fromMsg` (`size.cell_safe` / `size.cell_liq_first`); rr has no word cells (`-` stays plain text).
+- Python `{:.0f}/.1f/.2f/+.2f}` without a comma are `fmtFixed(x, n, grouping: false)` (needed: size dist can exceed 1000%); size verdict args are `{mp:.0f}`, rr verdict args `{be:.0f}`.
+- `div` guards every variable divisor; goldens/extras raise only for size `dist + 2*fee == 0` (4 cases). rr `ctx` is `{rr: double, rrp: [sl, en, tp], verdict}`.
+- Python mirror matched all 1050 size+rr cases (main, alt, extra); Dart NOT run (not installed): dart format/analyze/test and flutter test untested.
