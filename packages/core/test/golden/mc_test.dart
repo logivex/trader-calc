@@ -56,8 +56,70 @@ void main() {
     }
   }, skip: ported ? false : 'MersenneTwister not ported yet');
 
-  // TODO(port): `runs` (mc_run) and golden/mc_full.json (c_mc end to end):
-  // implement mcRun in stats.dart, then add tests here comparing idxs, cols,
-  // finals and mdds with goldenDiff (rel 1e-12). Do the same for the 49 `runs`
-  // of golden/extra/mc_extra.json (`args.seed` >= 2^63 is a double there).
+  void checkRuns(String file, List<dynamic> runs) {
+    for (var i = 0; i < runs.length; i++) {
+      final c = runs[i] as Map<String, dynamic>;
+      final a = c['args'] as Map<String, dynamic>;
+      final seed = a['seed'] as num; // >= 2^63 is a double in the extras
+      test('$file run #$i seed $seed n=${a['n']}', () {
+        final key = (c['mt_key'] as List<dynamic>).cast<int>();
+        expect(MersenneTwister.keyFromSeed(seed), key);
+        final r = mcRun(
+          (a['start'] as num).toDouble(),
+          (a['w'] as num).toDouble(),
+          (a['rr'] as num).toDouble(),
+          (a['risk'] as num).toDouble(),
+          (a['n'] as num).toInt(),
+          (a['sims'] as num).toInt(),
+          seed,
+        );
+        expect(r.idxs, (c['idxs'] as List<dynamic>).cast<int>());
+        expectGolden(r.cols, c['cols']);
+        expectGolden(r.finals, c['finals']);
+        expectGolden(r.mdds, c['mdds']);
+      });
+    }
+  }
+
+  group('mcRun (golden/mc.json -> runs)', () {
+    checkRuns('mc', golden['runs'] as List<dynamic>);
+  }, skip: ported ? false : 'MersenneTwister not ported yet');
+
+  group('mcRun (golden/extra/mc_extra.json -> runs)', () {
+    final extra = loadGolden('extra/mc_extra') as Map<String, dynamic>;
+    checkRuns('extra', extra['runs'] as List<dynamic>);
+  }, skip: ported ? false : 'MersenneTwister not ported yet');
+
+  // golden/mc_full.json is c_mc end to end. The part that depends on mcRun is
+  // ctx.mc (idxs and the 5/25/50/75/95 percentile bands of every column); the
+  // result cards, labels and verdict belong to the c_mc calculator (phase 18).
+  group('mcRun feeds c_mc (golden/mc_full.json -> ctx.mc)', () {
+    final full =
+        (loadGolden('mc_full') as List<dynamic>).cast<Map<String, dynamic>>();
+    for (var i = 0; i < full.length; i++) {
+      final c = full[i];
+      if (c['out'] is! List) continue; // validation messages: phase 18
+      final v = c['in'] as Map<String, dynamic>;
+      test('#$i seed ${v['seed']}', () {
+        final r = mcRun(
+          (v['start'] as num).toDouble(),
+          (v['wr'] as num).toDouble() / 100,
+          (v['rr'] as num).toDouble(),
+          (v['risk'] as num).toDouble() / 100,
+          (v['n'] as num).toInt(),
+          (v['sims'] as num).toInt(),
+          ((v['seed'] as num?) ?? 0).toInt(), // int(v["seed"] or 0)
+        );
+        final mc =
+            (c['ctx'] as Map<String, dynamic>)['mc'] as Map<String, dynamic>;
+        expect(r.idxs, (mc['idxs'] as List<dynamic>).cast<int>());
+        final bands = mc['bands'] as Map<String, dynamic>;
+        for (final p in const [5, 25, 50, 75, 95]) {
+          expectGolden([
+            for (final col in r.cols) pctl([...col]..sort(), p.toDouble())
+          ], bands['$p']);
+        }
+      });
+    }
+  }, skip: ported ? false : 'MersenneTwister not ported yet');
 }

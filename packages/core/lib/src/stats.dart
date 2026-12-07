@@ -1,10 +1,10 @@
 /// Statistics helpers (`golden/stats.json`, `golden/mc.json`).
 ///
-/// Ported so far: `pctl`, `pStreak`, `tradeResult`, `journalStats`, `pySum`.
-///
-/// TODO(port): `mcRun(start, w, rr, risk, n, sims, seed)` -> (idxs, cols,
-/// finals, mdds) (phase 10).
+/// Ported: `pctl`, `pStreak`, `tradeResult`, `journalStats`, `pySum`, `mcRun`.
 library;
+
+import 'format.dart' show pyRound;
+import 'mt19937.dart';
 
 /// Python `sum()` over floats (CPython >= 3.12): Neumaier compensated
 /// summation, starting from `0.0`. A plain loop differs in the last digits and
@@ -202,4 +202,72 @@ JournalStats? journalStats(List<Trade> trades) {
     eq: eq,
     streak: streak,
   );
+}
+
+/// Monte Carlo of compounding R-based trades (`mc_run`).
+///
+/// Returns the sampled trade indices, one column of balances per sampled
+/// index (`cols[0]` is [start] for every simulation), the final balance and
+/// the maximum relative drawdown of each simulation.
+///
+/// * `k = min(n, 60)`, `idxs = sorted({round(i * n / k) for i in 0..k})` with
+///   Python's banker's `round` (`n = 90`, `k = 60` hits exact `.5` ties).
+/// * Exactly `sims * n` random numbers are drawn in order; `rand() < w` is a
+///   win. The balance is updated with `b += b * gain` / `b -= b * loss`
+///   (not `b * (1 + gain)`, which rounds differently).
+/// * [seed] is a `num`: the reference does `int(seed)` and seeds beyond 2^63
+///   arrive as doubles (see `MersenneTwister.keyFromSeed`).
+/// * `n < 1` throws [ArgumentError] (the reference divides by `k = 0` or has
+///   no columns); `c_mc` validates `1 <= n <= 1000` first.
+({
+  List<int> idxs,
+  List<List<double>> cols,
+  List<double> finals,
+  List<double> mdds,
+}) mcRun(
+  double start,
+  double w,
+  double rr,
+  double risk,
+  int n,
+  int sims,
+  num seed,
+) {
+  if (n < 1) throw ArgumentError.value(n, 'n', 'must be >= 1');
+  final rnd = MersenneTwister.fromKey(MersenneTwister.keyFromSeed(seed));
+  final k = n < 60 ? n : 60;
+  final idxs = <int>{
+    for (var i = 0; i <= k; i++) pyRound(i * n / k).toInt(),
+  }.toList()
+    ..sort();
+  final col = {for (var j = 0; j < idxs.length; j++) idxs[j]: j};
+  final cols = List.generate(idxs.length, (_) => <double>[]);
+  final finals = <double>[];
+  final mdds = <double>[];
+  final gain = risk * rr;
+  final loss = risk;
+  for (var s = 0; s < sims; s++) {
+    var b = start;
+    var peak = start;
+    var mdd = 0.0;
+    cols[0].add(start);
+    for (var t = 1; t <= n; t++) {
+      if (rnd.nextDouble() < w) {
+        b += b * gain;
+      } else {
+        b -= b * loss;
+      }
+      if (b > peak) {
+        peak = b;
+      } else {
+        final dd = 1 - b / peak;
+        if (dd > mdd) mdd = dd;
+      }
+      final j = col[t];
+      if (j != null) cols[j].add(b);
+    }
+    finals.add(b);
+    mdds.add(mdd);
+  }
+  return (idxs: idxs, cols: cols, finals: finals, mdds: mdds);
 }
