@@ -15,7 +15,7 @@
 - [x] 12 quick+pnl
 - [x] 13 size+rr
 - [x] 14 scale+dca
-- [ ] 15 liq+fund
+- [x] 15 liq+fund
 - [ ] 16 comp+dd
 - [ ] 17 kelly
 - [ ] 18 mc calc
@@ -68,3 +68,7 @@
 - scale: `(fee or 0)/100` maps null/0/-0.0 to 0.0 as in size; `div` guards `exit_val/closed` and `net/risk` (underflow); fees tone is `fees != 0` (nan is truthy like Python). Raised only in 4 extras (scale/dca underflow).
 - dca: no ctx, no verdict; `cur` blank gives three `-` neu cells; only the pct cell divides by `avg` (it can be 0 after underflow, so `div` is applied there only).
 - Python mirror of the Dart code matched all 1049 scale+dca cases (main, alt, extra, extra_2; 4 raised); Dart NOT run (not installed): dart format/analyze/test and flutter test untested.
+- Phase 15: cLiq/cFund done, registered and exported; no new Msg keys (liq.* x6 and fund.* x3 from phase 11 already had en + fa). The word cell liq[3] is `Cell.fromMsg(liq.cell_of_margin, [lev:.2f])`; ctx.liq.d is an int (1/-1), en/lev/mmr doubles; verdictMsg is null when lev < 20 and for fund when total == 0.
+- liq: blank `mmr` -> `s.mmr` (alt group uses 1.25); NaN mmr fails `0 <= mmr < 100/lev` and gives liq.mmr. fund: `-pay`/`-total` use real negation so -0.0 prints `-0.00` with tone neu; margin cell is `-` unless `margin > 0`. No golden/extra case raises here (div only guards).
+- Python mirror of the Dart code matched all 1191 liq+fund cases (main, alt, extra, extra_2); Dart NOT run (not installed): dart format/analyze/test and flutter test untested.
+- Base note: the uploaded project.zip lacked phase 14, so phase-14.patch was applied locally first; this patch is relative to main AFTER phase 14 is merged (registry.dart/trader_core.dart/PORTING_STATUS.md depend on it).
