@@ -17,7 +17,7 @@
 - [x] 14 scale+dca
 - [x] 15 liq+fund
 - [x] 16 comp+dd
-- [ ] 17 kelly
+- [x] 17 kelly
 - [ ] 18 mc calc
 - [ ] 19 fib+pivot
 - [ ] 20+ app layer
@@ -77,3 +77,8 @@
 - dd: `dd` input wins; `div(peak-cur, peak)` raises for peak 0/-0.0 (7 golden raises); NaN d skips both early returns and lands in `dd.deep`, as in Python.
 - Python mirror of the Dart code matched all 647 comp+dd cases (main, alt, extra, extra_3; 18 raised); Dart NOT run (not installed): dart format/analyze/test and flutter test untested.
 - Base note: this patch is relative to main AFTER phases 14 and 15 are merged.
+- Phase 17: cKelly done, registered and exported; no new Msg keys (kelly.* x9 from phase 11 already had en + fa). Word cells use Cell.fromMsg: `kelly.cell_no_edge` (ks, tone neg), `kelly.cell_inf` (pf inf, tone pos), `kelly.cell_longest`; ctx.labels is `[null x8, label]` with the same 9-entry `labelMsgs` (Msg `kelly.streak_label` args k, n).
+- kelly: `int(streak or 5)` / `int(n or 100)` run before validation: null/0/-0.0 -> 5/100, nan/inf throw CalcRaise('ValueError'/'OverflowError') (no golden case), values are truncated as doubles and `toInt()`'d only after the 1..50 / 1..5000 check. `div` guards rr, pf, be, (1-w)/rr (2 golden raises: rr underflows to 0) and the longest-streak logs; `max(1.0, x)` is `x > 1.0 ? x : 1.0` (NaN -> 1.0).
+- pStreak last digits: the existing Neumaier `pySum` from stats.dart is used unchanged; the Python mirror (Neumaier, same as pySum) matched all golden strings, so no extra compensation was needed. No alt group exists for kelly (mmr unused).
+- Python mirror of the Dart code matched all 323 kelly cases (main + extra + extra_3; 2 raised); Dart NOT run (not installed): dart format/analyze/test and flutter test untested.
+- Base note: this patch is relative to main AFTER phases 14, 15 and 16 are merged.
