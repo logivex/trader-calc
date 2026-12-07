@@ -10,7 +10,7 @@
 - [x] 07 expression B
 - [x] 08 mt19937
 - [x] 09 stats
-- [ ] 10 mcRun
+- [x] 10 mcRun
 - [ ] 11 messages scaffold
 - [ ] 12 quick+pnl
 - [ ] 13 size+rr
@@ -50,3 +50,5 @@
 - Phase 09: pctl, pStreak, tradeResult, Trade (only `pnl` and `r`, the fields the statistics read), JournalStats, journalStats done; stats_test.dart now wires p_streak/trade_result/journal_stats (its own TODO). mcRun is still missing (phase 10).
 - Neumaier `pySum` (public, in stats.dart) IS needed: plain summation misses 5 of the 64 p_streak cases (`1 - sum(dp)` near 1e-9) at the 1e-12 relative tolerance; with it all 64 are bit-exact. Reuse it for `c_mc` and every other `sum()` of floats.
 - Python mirror matched all 103 stats.json cases (Dart NOT run). pctl keeps Python's negative-index rule via `_at` (callers only pass 0..100); pStreak with k < 1 throws RangeError like the reference's IndexError.
+- Phase 10: mcRun done in stats.dart; `seed` is `num` (superset of WP5's `int`, needed for seeds >= 2^63 that arrive as doubles); `n < 1` throws ArgumentError (reference: ZeroDivisionError/IndexError; c_mc validates first). mc_test.dart now wires `runs` of mc.json and mc_extra.json (incl. mt_key) and ctx.mc (idxs + 5/25/50/75/95 bands via pctl) of the 3 valid mc_full cases.
+- mc_full.json is c_mc end to end: its result cards, labels, verdict and the 2 validation messages need the c_mc calculator and money/tone/fmt helpers, so they stay for phase 18. Python mirror matched all 54 runs (53 bit-exact; the 54th differs only in the golden's "Infinity" encoding) and the 3 valid mc_full ctx.mc; Dart NOT run.
