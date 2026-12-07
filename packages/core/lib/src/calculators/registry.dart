@@ -1,5 +1,8 @@
 import '../outcome.dart';
 import '../settings.dart';
+import 'c_pnl.dart';
+import 'c_quick.dart';
+import 'calc_support.dart';
 
 /// Signature every calculator implements. [input] holds the field values by
 /// name exactly as in the golden `in` objects (numbers are `double?`, enums are
@@ -27,7 +30,8 @@ const calculatorIds = <String>[
 /// Port progress: add each calculator here as it is implemented and its golden
 /// test goes green. Until then the golden test for it stays skipped.
 final Map<String, CalcFn> calculators = <String, CalcFn>{
-  // 'quick': cQuick,
+  'quick': cQuick,
+  'pnl': cPnl,
 };
 
 /// Runs calculator [id]. Domain failures (division by zero, bad math) must be
@@ -37,5 +41,9 @@ CalcOutcome runCalculator(String id, Map<String, Object?> input, Settings s) {
   if (fn == null) {
     throw UnimplementedError('Calculator "$id" is not ported yet');
   }
-  return fn(input, s);
+  try {
+    return fn(input, s);
+  } on CalcRaise catch (e) {
+    return CalcRaised(e.kind);
+  }
 }

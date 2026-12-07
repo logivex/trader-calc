@@ -12,7 +12,7 @@
 - [x] 09 stats
 - [x] 10 mcRun
 - [x] 11 messages scaffold
-- [ ] 12 quick+pnl
+- [x] 12 quick+pnl
 - [ ] 13 size+rr
 - [ ] 14 scale+dca
 - [ ] 15 liq+fund
@@ -56,3 +56,7 @@
 - Every calculator PR must set `verdictMsg`/`labelMsgs`/`CalcMessage.msg`: calculators_test `_checkMsgs` fails otherwise. Word cells to build with `Cell.fromMsg`: size[8] Safe/Liq. before stop!, comp[4] Never, kelly[3] inf, kelly[5-7] `0% - no edge`, kelly[9] `~ {0} trades`, liq[3] `{0}% of margin`. Template args are the Python-formatted strings (e.g. `{lev:g}`, `{exp:+.2f}`), never `Msg`s.
 - messages_test.dart matches every golden message/verdict/label (calculators, extras, mc_full) to exactly one template of its calculator (Python mirror: 6895 texts, 0 mismatches); `mc.hit` and `mc.too_large` are in the allow-list (no golden reaches them). Persian copy in `app/lib/l10n/messages_fa.dart` is a first draft, needs native review; Persian digit conversion is not done yet (app settings phase).
 - Dart NOT run by the author (not installed): messages_test, messages_fa_test and the new `_checkMsgs` are untested; the table/regex logic was mirrored in Python. `mc` stays out of `calculators` (untouched). Chart placeholder text (`Chart appears when inputs are valid`) is not a key yet.
+- Phase 12 (no phase prompt was given, so the first unticked phase was taken): cQuick/cPnl done and registered; the `quick`/`pnl` golden, alt (mmr 1.25) and extra groups are now live. App-layer spec (WP8) not shipped: it belongs to phases 20+.
+- `calculators/calc_support.dart` (internal, not exported) holds `div` (throws `CalcRaise('ZeroDivisionError')` for a zero divisor incl. -0.0), `direction`, `toneFor`; `runCalculator` turns `CalcRaise` into `CalcRaised`. Reuse `div` for every variable divisor in phases 13-19.
+- pnl trap: Python `(fee or 0)/100` turns `-0.0` into int 0, so Dart maps null/0/-0.0 to `0.0` before `/100` (otherwise fees would print "-0.00"). Only `be` can raise (fee = +-100): 5 extras pin it.
+- Python mirror of the Dart code matched all 1033 quick+pnl cases (main, alt, extra) incl. the 5 raised; Dart NOT run by the author (not installed): dart format/analyze/test and the new `_checkMsgs` on these two calculators are untested.
