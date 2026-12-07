@@ -14,7 +14,7 @@
 - [x] 11 messages scaffold
 - [x] 12 quick+pnl
 - [x] 13 size+rr
-- [ ] 14 scale+dca
+- [x] 14 scale+dca
 - [ ] 15 liq+fund
 - [ ] 16 comp+dd
 - [ ] 17 kelly
@@ -64,3 +64,7 @@
 - Python `{:.0f}/.1f/.2f/+.2f}` without a comma are `fmtFixed(x, n, grouping: false)` (needed: size dist can exceed 1000%); size verdict args are `{mp:.0f}`, rr verdict args `{be:.0f}`.
 - `div` guards every variable divisor; goldens/extras raise only for size `dist + 2*fee == 0` (4 cases). rr `ctx` is `{rr: double, rrp: [sl, en, tp], verdict}`.
 - Python mirror matched all 1050 size+rr cases (main, alt, extra); Dart NOT run (not installed): dart format/analyze/test and flutter test untested.
+- Phase 14: cScale/cDca done, registered and exported; no new Msg keys (all 11 scale.* / 2 dca.* keys from phase 11 already had en + fa). `scale.target_*` take the target index as arg 0 (`'$i'`), the above/below word is the key choice.
+- scale: `(fee or 0)/100` maps null/0/-0.0 to 0.0 as in size; `div` guards `exit_val/closed` and `net/risk` (underflow); fees tone is `fees != 0` (nan is truthy like Python). Raised only in 4 extras (scale/dca underflow).
+- dca: no ctx, no verdict; `cur` blank gives three `-` neu cells; only the pct cell divides by `avg` (it can be 0 after underflow, so `div` is applied there only).
+- Python mirror of the Dart code matched all 1049 scale+dca cases (main, alt, extra, extra_2; 4 raised); Dart NOT run (not installed): dart format/analyze/test and flutter test untested.
