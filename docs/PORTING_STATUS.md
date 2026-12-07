@@ -18,7 +18,7 @@
 - [x] 15 liq+fund
 - [x] 16 comp+dd
 - [x] 17 kelly
-- [ ] 18 mc calc
+- [x] 18 mc calc
 - [ ] 19 fib+pivot
 - [ ] 20+ app layer
 
@@ -82,3 +82,8 @@
 - pStreak last digits: the existing Neumaier `pySum` from stats.dart is used unchanged; the Python mirror (Neumaier, same as pySum) matched all golden strings, so no extra compensation was needed. No alt group exists for kelly (mmr unused).
 - Python mirror of the Dart code matched all 323 kelly cases (main + extra + extra_3; 2 raised); Dart NOT run (not installed): dart format/analyze/test and flutter test untested.
 - Base note: this patch is relative to main AFTER phases 14, 15 and 16 are merged.
+- Phase 18: `cMc` + `runMonteCarlo` in c_mc.dart, exported from trader_core.dart; NOT in the 13-map (`runMonteCarlo` is the `runCalculator` equivalent: CalcRaise -> CalcRaised). No new Msg keys (mc.* x7 from phase 11 already had en + fa); `mc.dd_label` goes in ctx.labels[4] and in the 5-entry `labelMsgs`.
+- mc: `int(n)`, `int(sims)`, `int(seed or 0)` all run before validation (null/0/-0.0 seed -> 0; nan/inf throw CalcRaise ValueError/OverflowError, no golden case); values stay truncated doubles until the range check, the seed goes to `mcRun` as a double (BigInt path for >= 2^63). Messages in Python order (mc.check, mc.range), then mc.too_large when any final is non-finite. stats.dart untouched; columns are sorted once for the 5 percentiles.
+- mc_test.dart got a new group 'c_mc (golden/mc_full.json)' (all 5 cases: cells, tones, ctx incl. bands, verdict/label/message Msg checks); calculators_test.dart is unchanged (mc is not in the registry). No mc group exists in golden/extra (only mcRun runs).
+- Python mirror of the Dart cMc (reference mc_run/pctl underneath) matched all 5 mc_full cases exactly (cells, tones, ctx.mc bands, labels, verdict); Dart NOT run (not installed): dart format/analyze/test and flutter test untested.
+- Base note: this patch is relative to main AFTER phases 14-17 are merged.
