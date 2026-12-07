@@ -7,6 +7,7 @@ library;
 export 'src/calculators/registry.dart';
 export 'src/expression.dart';
 export 'src/format.dart';
+export 'src/messages.dart';
 export 'src/mt19937.dart';
 export 'src/numparse.dart';
 export 'src/outcome.dart';

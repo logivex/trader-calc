@@ -30,10 +30,18 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
   @override
   Widget build(BuildContext context) {
     final s = S(ref.watch(localeProvider));
-    final labels = [s.navCalculators, s.navScientific, s.navSimulator, s.navJournal, s.navSettings];
+    final labels = [
+      s.navCalculators,
+      s.navScientific,
+      s.navSimulator,
+      s.navJournal,
+      s.navSettings
+    ];
     final body = _index == 0
         ? const CalculatorsHome()
-        : Center(child: Text(labels[_index])); // TODO: scientific / simulator / journal / settings
+        : Center(
+            child: Text(labels[
+                _index])); // TODO: scientific / simulator / journal / settings
 
     return LayoutBuilder(
       builder: (context, box) {
@@ -44,16 +52,20 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
               children: [
                 NavigationRail(
                   extended: extended,
-                  labelType: extended ? NavigationRailLabelType.none : NavigationRailLabelType.all,
+                  labelType: extended
+                      ? NavigationRailLabelType.none
+                      : NavigationRailLabelType.all,
                   selectedIndex: _index,
                   onDestinationSelected: (i) => setState(() => _index = i),
                   leading: Padding(
-                    padding: const EdgeInsets.fromLTRB(Gap.md, Gap.lg, Gap.md, Gap.lg),
+                    padding: const EdgeInsets.fromLTRB(
+                        Gap.md, Gap.lg, Gap.md, Gap.lg),
                     child: extended ? const BrandLockup() : const BrandMark(),
                   ),
                   destinations: [
                     for (var i = 0; i < labels.length; i++)
-                      NavigationRailDestination(icon: Icon(_icons[i]), label: Text(labels[i])),
+                      NavigationRailDestination(
+                          icon: Icon(_icons[i]), label: Text(labels[i])),
                   ],
                 ),
                 Expanded(child: SafeArea(child: body)),

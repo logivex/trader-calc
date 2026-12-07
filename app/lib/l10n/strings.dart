@@ -1,4 +1,7 @@
 import 'package:flutter/widgets.dart';
+import 'package:trader_core/trader_core.dart';
+
+import 'messages_fa.dart';
 
 /// Minimal fa/en string table for the skeleton. Replace with ARB + gen-l10n
 /// once the copy stabilises (Phase 5). The core's own result strings stay
@@ -11,6 +14,10 @@ class S {
   bool get isFa => locale.languageCode == 'fa';
 
   String _t(String fa, String en) => isFa ? fa : en;
+
+  /// Text of a core message: Persian template in `fa`, the core's English
+  /// reference text otherwise. Digits are not converted here.
+  String msg(Msg m) => isFa ? renderMsgFa(m) : m.en;
 
   String get appName => 'Logivex Trader Calc';
 
@@ -29,8 +36,8 @@ class S {
   String get navSimulator => _t('شبیه‌ساز', 'Simulator');
   String get navJournal => _t('ژورنال', 'Journal');
   String get navSettings => _t('تنظیمات', 'Settings');
-  String get notPorted =>
-      _t('هسته‌ی این ماشین‌حساب هنوز پورت نشده است.', 'This calculator core is not ported yet.');
+  String get notPorted => _t('هسته‌ی این ماشین‌حساب هنوز پورت نشده است.',
+      'This calculator core is not ported yet.');
   String get ready => _t('هسته آماده است', 'Core ready');
 
   String calcTitle(String id) => (isFa ? _calcFa : _calcEn)[id] ?? id;

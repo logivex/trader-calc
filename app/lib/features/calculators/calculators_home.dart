@@ -49,10 +49,12 @@ class CalculatorsHome extends ConsumerWidget {
       const SizedBox(height: Gap.sm + 4),
       Text(
         s.navCalculators,
-        style: theme.headlineMedium?.copyWith(fontWeight: FontWeight.w700, color: c.text),
+        style: theme.headlineMedium
+            ?.copyWith(fontWeight: FontWeight.w700, color: c.text),
       ),
       const SizedBox(height: Gap.xs),
-      Text(s.readyCount(ready, total), style: theme.bodyMedium?.copyWith(color: c.textDim)),
+      Text(s.readyCount(ready, total),
+          style: theme.bodyMedium?.copyWith(color: c.textDim)),
       const SizedBox(height: Gap.xl),
     ];
 
@@ -105,7 +107,8 @@ class _GroupLabel extends StatelessWidget {
 }
 
 class _CalcRow extends StatelessWidget {
-  const _CalcRow({required this.index, required this.title, required this.ready});
+  const _CalcRow(
+      {required this.index, required this.title, required this.ready});
 
   final String index;
   final String title;
@@ -133,7 +136,10 @@ class _CalcRow extends StatelessWidget {
             Expanded(
               child: Text(
                 title,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(color: c.text),
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(color: c.text),
               ),
             ),
             _StatusDot(ready: ready),
@@ -159,7 +165,8 @@ class _StatusDot extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: ready ? c.pos : null,
-        border: ready ? null : Border.all(color: c.textDim.withValues(alpha: 0.7)),
+        border:
+            ready ? null : Border.all(color: c.textDim.withValues(alpha: 0.7)),
       ),
     );
   }

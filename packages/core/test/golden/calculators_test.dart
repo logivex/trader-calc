@@ -25,13 +25,58 @@ Settings _settings(Map<String, dynamic> m) => Settings(
       mmr: (m['mmr'] as num).toDouble(),
     );
 
+/// WP7: the structured messages must exist and render the golden English text.
+/// Every validation message, verdict and non-null label needs a [Msg]; a
+/// [Cell.msg], when present, must equal the cell text.
+void _checkMsgs(CalcOutcome o) {
+  switch (o) {
+    case CalcMessage(:final message, :final msg):
+      expect(msg, isNotNull, reason: 'message without Msg: $message');
+      expect(msg!.en, message);
+    case CalcCells(
+        :final cells,
+        :final ctx,
+        :final verdictMsg,
+        :final labelMsgs
+      ):
+      for (final c in cells) {
+        if (c.msg != null) expect(c.msg!.en, c.text);
+      }
+      final verdict = ctx['verdict'];
+      if (verdict is List) {
+        expect(verdictMsg, isNotNull, reason: 'verdict without Msg: $verdict');
+        expect(verdictMsg!.en, verdict[0]);
+      } else {
+        expect(verdictMsg, isNull);
+      }
+      final labels = ctx['labels'];
+      if (labels is List) {
+        expect(labelMsgs.length, labels.length);
+        for (var i = 0; i < labels.length; i++) {
+          if (labels[i] == null) {
+            expect(labelMsgs[i], isNull);
+          } else {
+            expect(labelMsgs[i], isNotNull, reason: 'label $i without Msg');
+            expect(labelMsgs[i]!.en, labels[i]);
+          }
+        }
+      } else {
+        expect(labelMsgs, isEmpty);
+      }
+    case CalcRaised():
+      break;
+  }
+}
+
 void _check(String id, Map<String, dynamic> c, Settings s) {
   final input = normalizeInput(c['in'] as Map<String, dynamic>);
   final expected = <String, Object?>{
     for (final e in c.entries)
       if (e.key != 'in') e.key: e.value,
   };
-  expectGolden(outcomeToJson(runCalculator(id, input, s)), expected);
+  final outcome = runCalculator(id, input, s);
+  expectGolden(outcomeToJson(outcome), expected);
+  _checkMsgs(outcome);
 }
 
 /// `golden/extra/calculators_extra*.json` use the shape of `calculators.json`
