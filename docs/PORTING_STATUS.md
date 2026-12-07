@@ -8,7 +8,7 @@
 - [x] 05 numparse
 - [x] 06 expression A
 - [x] 07 expression B
-- [ ] 08 mt19937
+- [x] 08 mt19937
 - [ ] 09 stats
 - [ ] 10 mcRun
 - [ ] 11 messages scaffold
@@ -45,3 +45,5 @@
 - `log` = `log(x)/ln10` plus exact-power correction via `double.parse('1e$n')`; it differs from libm log10 by at most 1 ulp on 7 extras (log2/log inputs), invisible at 12 digits and inside the 1e-12 tolerance.
 - Decision/open question: fmtCalc/rawCalc throw ArgumentError for non-finite input (the reference raises OverflowError/ValueError); calcEval can return Infinity for ~1.7976931348623157e308, so the UI layer must guard before formatting.
 - Dart NOT run by the author (not installed): Python mirror of the Dart code matched all 2835 golden+extra cases incl. fmt/raw; untested: BigInt.toDouble rounding for n! and double.parse on absurd exponents. The Nd digit table is copied from numparse (private there); dedupe in a later chore PR.
+- Phase 08: `MersenneTwister.keyFromSeed` takes `num`: ints (|seed| < 2^63, `int.minValue` via BigInt) and doubles (truncated toward zero like `int(x)`; |x| >= 2^63 via `BigInt.from`); non-finite throws ArgumentError. The mc_test TODO about checking keys of seeds >= 2^63 can now call `keyFromSeed(seed)` directly (test file left untouched).
+- Python mirror of the Dart algorithm matched all 20 rng cases (golden/mc.json + mc_extra.json incl. the 312/624 windows) and CPython's own `random.Random(seed).random()`; Dart NOT run by the author.
