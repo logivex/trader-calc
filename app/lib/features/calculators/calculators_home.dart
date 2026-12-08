@@ -3,23 +3,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:trader_core/trader_core.dart';
 
 import '../../app.dart';
-import '../../l10n/strings.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
 
-class _Group {
-  const _Group(this.key, this.ids);
+class CalcGroup {
+  const CalcGroup(this.key, this.ids);
 
   final String key;
   final List<String> ids;
 }
 
 /// Calculators grouped by the question they answer, not as 13 identical tiles.
-const _groups = <_Group>[
-  _Group('position', ['quick', 'pnl', 'size', 'scale', 'dca']),
-  _Group('risk', ['rr', 'liq', 'dd', 'kelly']),
-  _Group('plan', ['fund', 'comp']),
-  _Group('levels', ['fib', 'pivot']),
+const calculatorGroups = <CalcGroup>[
+  CalcGroup('position', ['quick', 'pnl', 'size', 'scale', 'dca']),
+  CalcGroup('risk', ['rr', 'liq', 'dd', 'kelly']),
+  CalcGroup('plan', ['fund', 'comp']),
+  CalcGroup('levels', ['fib', 'pivot']),
 ];
 
 /// Home of the calculators: a quiet, typographic index.
@@ -28,16 +27,16 @@ class CalculatorsHome extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final s = S(ref.watch(localeProvider));
+    final s = ref.watch(stringsProvider);
     final c = context.colors;
     final theme = Theme.of(context).textTheme;
-    final total = _groups.fold<int>(0, (n, g) => n + g.ids.length);
+    final total = calculatorGroups.fold<int>(0, (n, g) => n + g.ids.length);
     final ready = calculators.length;
 
     var index = 0;
     final children = <Widget>[
       Text(
-        'LOGIVEX  ·  TRADER CALC',
+        s.brandHeader,
         style: TextStyle(
           fontFamily: 'Inter',
           fontSize: 11,
@@ -58,7 +57,7 @@ class CalculatorsHome extends ConsumerWidget {
       const SizedBox(height: Gap.xl),
     ];
 
-    for (final g in _groups) {
+    for (final g in calculatorGroups) {
       children.add(_GroupLabel(s.groupTitle(g.key)));
       for (final id in g.ids) {
         index++;
@@ -77,7 +76,10 @@ class CalculatorsHome extends ConsumerWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 720),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(Gap.lg, Gap.xl, Gap.lg, Gap.xl),
+          padding: const EdgeInsets.symmetric(
+            horizontal: Gap.lg,
+            vertical: Gap.xl,
+          ),
           children: children,
         ),
       ),

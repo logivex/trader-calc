@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app.dart';
 import '../features/calculators/calculators_home.dart';
-import '../l10n/strings.dart';
 import '../theme/tokens.dart';
 import 'brand.dart';
 
@@ -29,7 +28,7 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
 
   @override
   Widget build(BuildContext context) {
-    final s = S(ref.watch(localeProvider));
+    final s = ref.watch(stringsProvider);
     final labels = [
       s.navCalculators,
       s.navScientific,
@@ -58,8 +57,8 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
                   selectedIndex: _index,
                   onDestinationSelected: (i) => setState(() => _index = i),
                   leading: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                        Gap.md, Gap.lg, Gap.md, Gap.lg),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: Gap.md, vertical: Gap.lg),
                     child: extended ? const BrandLockup() : const BrandMark(),
                   ),
                   destinations: [

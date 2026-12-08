@@ -20,7 +20,8 @@
 - [x] 17 kelly
 - [x] 18 mc calc
 - [x] 19 fib+pivot
-- [ ] 20+ app layer
+- [x] 20 i18n default en
+- [ ] 21+ app layer
 
 ## Notes for next phase
 
@@ -92,3 +93,7 @@
 - pivot: ctx.piv is R3,R2,R1,PP,S1,S2,S3 (label, price, tone); cells are R3,S3,R2,S2,R1,S1,PP,Range; any method other than Classic/Woodie/Fibonacci is Camarilla, as in Python. No golden case raises; no alt group exists (mmr unused).
 - Python mirror of the Dart code matched all 698 fib+pivot cases (main, extra, extra_3) and checked the FIB table against the reference literally; Dart NOT run (not installed): dart format/analyze/test and flutter test untested.
 - All 14 calculators (13 + mc) are ported; next: UI/app work. Base note: this patch is relative to main AFTER phases 14-18 are merged.
+- Phase 20: `localeProvider` defaults to `Locale('en')` (supportedLocales en, fa); `stringsProvider` (in app.dart) is the only way widgets get `S`. Persistence and the Settings screen are still open.
+- Brand is defined once in l10n/strings.dart (`brandName`, `productName`, `fullAppName`, `brandWordmark`, `S.brandHeader`); `BrandLockup` forces LTR. New screens: read `ref.watch(stringsProvider)`, no literal text, directional insets only.
+- `calculatorGroups` / `CalcGroup` are public now (strings_test checks every group key and every `calculatorIds` entry has en + fa titles); fib level captions are still English (phase 19 note).
+- Tests: widget_test.dart (en default, fa override, phone / wide / extended layouts, RTL mirroring) and strings_test.dart. flutter analyze/test NOT run by the author (no Flutter here).
