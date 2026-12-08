@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/strings.dart';
 import '../theme/tokens.dart';
+import '../theme/typography.dart';
 
 /// Logivex mark: an "L" whose crossbar carries a rising price line.
 /// Drawn in code so it follows the theme. Swap for your own logo file whenever
@@ -65,7 +66,6 @@ class BrandLockup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
     return Directionality(
       textDirection: TextDirection.ltr,
       child: Row(
@@ -73,16 +73,7 @@ class BrandLockup extends StatelessWidget {
         children: [
           const BrandMark(size: 26),
           const SizedBox(width: Gap.sm + 2),
-          Text(
-            brandWordmark,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 2.6,
-              color: c.text,
-            ),
-          ),
+          Text(brandWordmark, style: context.type.wordmark),
         ],
       ),
     );

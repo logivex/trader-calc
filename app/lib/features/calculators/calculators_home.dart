@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:trader_core/trader_core.dart';
 
 import '../../app.dart';
-import '../../theme/app_theme.dart';
 import '../../theme/tokens.dart';
+import '../../theme/typography.dart';
 
 class CalcGroup {
   const CalcGroup(this.key, this.ids);
@@ -28,32 +28,17 @@ class CalculatorsHome extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(stringsProvider);
-    final c = context.colors;
-    final theme = Theme.of(context).textTheme;
+    final type = context.type;
     final total = calculatorGroups.fold<int>(0, (n, g) => n + g.ids.length);
     final ready = calculators.length;
 
     var index = 0;
     final children = <Widget>[
-      Text(
-        s.brandHeader,
-        style: TextStyle(
-          fontFamily: 'Inter',
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 2.2,
-          color: c.textDim,
-        ),
-      ),
+      Text(s.brandHeader, style: type.caption),
       const SizedBox(height: Gap.sm + 4),
-      Text(
-        s.navCalculators,
-        style: theme.headlineMedium
-            ?.copyWith(fontWeight: FontWeight.w700, color: c.text),
-      ),
+      Text(s.navCalculators, style: type.title),
       const SizedBox(height: Gap.xs),
-      Text(s.readyCount(ready, total),
-          style: theme.bodyMedium?.copyWith(color: c.textDim)),
+      Text(s.readyCount(ready, total), style: type.caption),
       const SizedBox(height: Gap.xl),
     ];
 
@@ -94,16 +79,9 @@ class _GroupLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
     return Padding(
       padding: const EdgeInsets.only(bottom: Gap.xs),
-      child: Text(
-        text,
-        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              color: c.textDim,
-              fontWeight: FontWeight.w600,
-            ),
-      ),
+      child: Text(text, style: context.type.caption),
     );
   }
 }
@@ -132,17 +110,11 @@ class _CalcRow extends StatelessWidget {
               width: 36,
               child: Text(
                 index,
-                style: numberStyle.copyWith(fontSize: 12, color: c.textDim),
+                style: numberStyle.merge(context.type.caption),
               ),
             ),
             Expanded(
-              child: Text(
-                title,
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(color: c.text),
-              ),
+              child: Text(title, style: context.type.body),
             ),
             _StatusDot(ready: ready),
           ],
