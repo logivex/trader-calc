@@ -33,8 +33,8 @@ class TraderCalcApp extends ConsumerWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       themeMode: mode,
-      theme: buildTheme(Brightness.light),
-      darkTheme: buildTheme(Brightness.dark),
+      theme: buildTheme(Brightness.light, locale),
+      darkTheme: buildTheme(Brightness.dark, locale),
       home: const AdaptiveShell(),
     );
   }

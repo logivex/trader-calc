@@ -1,16 +1,18 @@
 # Fonts
 
-Bundle fonts instead of using `google_fonts` at runtime, so the app is offline-first
-and looks identical on every platform.
+Fonts are bundled instead of fetched at runtime (no `google_fonts`), so the app is offline-first
+and looks identical on every platform. Both families are SIL OFL 1.1; the licence texts
+(`OFL-Inter.txt`, `OFL-Vazirmatn.txt`) are declared as assets in `app/pubspec.yaml`.
 
-| family | use | where to get it (both are OFL / free) |
-|---|---|---|
-| Vazirmatn | Persian UI text (also has Latin glyphs) | https://github.com/rastikerdar/vazirmatn |
-| Inter | Latin text and figures | https://rsms.me/inter/ |
+| family | use | weights (files in this folder) | source |
+|---|---|---|---|
+| Inter | Latin text, every figure, the wordmark | 400 `Inter-Regular.ttf`, 500 `Inter-Medium.ttf`, 600 `Inter-SemiBold.ttf` (wordmark only) | https://rsms.me/inter/ |
+| Vazirmatn | Persian text (fallback after Inter) | 400 `Vazirmatn-Regular.ttf`, 500 `Vazirmatn-Medium.ttf` | https://github.com/rastikerdar/vazirmatn |
 
-Put these files here, then uncomment the `fonts:` block in `app/pubspec.yaml`:
+The UI uses two weights, 400 and 500. Do not add Bold files.
 
-- `Vazirmatn-Regular.ttf`, `Vazirmatn-Medium.ttf`, `Vazirmatn-Bold.ttf`
-- `Inter-Regular.ttf`, `Inter-SemiBold.ttf`
+Font chain: Inter, then Vazirmatn, then the system font (`Fonts` in `lib/theme/typography.dart`).
+Figures always use Inter with tabular figures and slashed zero (`numberStyle`).
 
-Numbers always use tabular figures (`FontFeature.tabularFigures()`), see `lib/theme/app_theme.dart`.
+`app/test/theme_test.dart` checks that these files exist, that every `.ttf` here is declared in the
+pubspec with the weights above, and that nothing else is declared.

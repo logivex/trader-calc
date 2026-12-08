@@ -21,7 +21,8 @@
 - [x] 18 mc calc
 - [x] 19 fib+pivot
 - [x] 20 i18n default en
-- [ ] 21+ app layer
+- [x] 21 fonts, tokens, design spec
+- [ ] 22+ app layer
 
 ## Notes for next phase
 
@@ -97,3 +98,7 @@
 - Brand is defined once in l10n/strings.dart (`brandName`, `productName`, `fullAppName`, `brandWordmark`, `S.brandHeader`); `BrandLockup` forces LTR. New screens: read `ref.watch(stringsProvider)`, no literal text, directional insets only.
 - `calculatorGroups` / `CalcGroup` are public now (strings_test checks every group key and every `calculatorIds` entry has en + fa titles); fib level captions are still English (phase 19 note).
 - Tests: widget_test.dart (en default, fa override, phone / wide / extended layouts, RTL mirroring) and strings_test.dart. flutter analyze/test NOT run by the author (no Flutter here).
+- Phase 21: docs/DESIGN.md is now the Design direction v1 (corrections a-e applied: fixed hero cell indexes, light textDim/pos/neg/warn, LRI/PDI only for numeric/Latin args, Persian digits results-only, no "tests not green" claims). Fonts are declared in pubspec (Inter 400/500/600, Vazirmatn 400/500).
+- `buildTheme(brightness, locale)` now needs the locale. Text styles are `context.type` (`TraderType` in theme/typography.dart: display, displayCompact, title, body, caption, wordmark); widgets must not set fontFamily, fontWeight or letterSpacing themselves. `numberStyle` moved there too; Radii.card/field are gone, Radii.sm = 2.
+- Not changed on purpose (phases 22-23): the home eyebrow `s.brandHeader` and the `X of 13 ready` line, status dots, icons and the Material nav indicators are still there although DESIGN.md section 11 bans them. Persian line height 1.7 is applied to body and caption only.
+- Light `pos` on surfaceHigh has contrast 4.50 (limit 4.5): do not darken surfaceHigh or lighten pos without re-running theme_test.dart. flutter analyze/test NOT run by the author (no Flutter here).

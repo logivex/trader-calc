@@ -45,9 +45,9 @@ class TraderColors extends ThemeExtension<TraderColors> {
     textDim: Color(0xFF8B9099),
     accent: Color(0xFFE8E4D8),
     onAccent: Color(0xFF0F1114),
-    pos: Color(0xFF3DDC97),
-    neg: Color(0xFFFF5C72),
-    warn: Color(0xFFF2B84B),
+    pos: Color(0xFF4FBF8F),
+    neg: Color(0xFFE5667A),
+    warn: Color(0xFFD9A441),
   );
 
   static const light = TraderColors(
@@ -56,12 +56,12 @@ class TraderColors extends ThemeExtension<TraderColors> {
     surfaceHigh: Color(0xFFEAE7DF),
     outline: Color(0xFFD8D4C8),
     text: Color(0xFF17181A),
-    textDim: Color(0xFF6A6D74),
+    textDim: Color(0xFF65686F),
     accent: Color(0xFF17181A),
     onAccent: Color(0xFFF4F2EC),
-    pos: Color(0xFF0E8F63),
-    neg: Color(0xFFD0334A),
-    warn: Color(0xFFA9701A),
+    pos: Color(0xFF0B7752),
+    neg: Color(0xFFC12F44),
+    warn: Color(0xFF8E5E15),
   );
 
   /// Maps the core's semantic [Tone] to a colour.
@@ -122,17 +122,19 @@ class TraderColors extends ThemeExtension<TraderColors> {
 
 /// Spacing scale (logical pixels).
 abstract final class Gap {
+  static const double xxs = 2;
   static const double xs = 4;
   static const double sm = 8;
+  static const double mid = 12;
   static const double md = 16;
   static const double lg = 24;
   static const double xl = 40;
 }
 
-/// Corner radii.
+/// Corner radii: 2 px for buttons, segmented text, palette and menus;
+/// everything else is square (0).
 abstract final class Radii {
-  static const double card = 12;
-  static const double field = 10;
+  static const double sm = 2;
 }
 
 extension TraderTheme on BuildContext {
