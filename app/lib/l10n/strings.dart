@@ -3,6 +3,15 @@ import 'package:trader_core/trader_core.dart';
 
 import 'messages_fa.dart';
 
+/// Brand and product name: Latin script in every language, defined once here.
+/// Widgets must read them from here (or from [S]) instead of typing them.
+const brandName = 'Logivex';
+const productName = 'Trader Calc';
+const fullAppName = '$brandName $productName';
+
+/// Upper-case wordmark shown next to the mark.
+final brandWordmark = brandName.toUpperCase();
+
 /// Minimal fa/en string table for the skeleton. Replace with ARB + gen-l10n
 /// once the copy stabilises (Phase 5). The core's own result strings stay
 /// English (they are the golden reference); the UI localises around them.
@@ -19,7 +28,11 @@ class S {
   /// reference text otherwise. Digits are not converted here.
   String msg(Msg m) => isFa ? renderMsgFa(m) : m.en;
 
-  String get appName => 'Logivex Trader Calc';
+  String get appName => fullAppName;
+
+  /// Small caption above the page title (brand, always Latin).
+  String get brandHeader =>
+      '$brandWordmark  \u00B7  ${productName.toUpperCase()}';
 
   String groupTitle(String key) => switch (key) {
         'position' => _t('پوزیشن', 'Position'),

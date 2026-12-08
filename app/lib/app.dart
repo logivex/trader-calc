@@ -7,7 +7,11 @@ import 'shell/adaptive_shell.dart';
 import 'theme/app_theme.dart';
 
 /// Persisted later (Phase 5: settings storage). For now: in-memory defaults.
-final localeProvider = StateProvider<Locale>((ref) => const Locale('fa'));
+final localeProvider = StateProvider<Locale>((ref) => const Locale('en'));
+
+/// Strings for the current [localeProvider] value; widgets read this instead
+/// of constructing [S] themselves.
+final stringsProvider = Provider<S>((ref) => S(ref.watch(localeProvider)));
 final themeModeProvider = StateProvider<ThemeMode>((ref) => ThemeMode.dark);
 
 class TraderCalcApp extends ConsumerWidget {
@@ -16,12 +20,13 @@ class TraderCalcApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final locale = ref.watch(localeProvider);
+    final s = ref.watch(stringsProvider);
     final mode = ref.watch(themeModeProvider);
     return MaterialApp(
-      title: S(locale).appName,
+      title: s.appName,
       debugShowCheckedModeBanner: false,
       locale: locale,
-      supportedLocales: const [Locale('fa'), Locale('en')],
+      supportedLocales: const [Locale('en'), Locale('fa')],
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,

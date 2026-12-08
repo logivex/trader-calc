@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/strings.dart';
 import '../theme/tokens.dart';
 
 /// Logivex mark: an "L" whose crossbar carries a rising price line.
@@ -58,29 +59,32 @@ class _MarkPainter extends CustomPainter {
   bool shouldRepaint(_MarkPainter old) => old.color != color;
 }
 
-/// Mark + wordmark.
+/// Mark + wordmark. The lockup is a logo: it stays left-to-right in RTL.
 class BrandLockup extends StatelessWidget {
   const BrandLockup({super.key});
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const BrandMark(size: 26),
-        const SizedBox(width: Gap.sm + 2),
-        Text(
-          'LOGIVEX',
-          style: TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 2.6,
-            color: c.text,
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const BrandMark(size: 26),
+          const SizedBox(width: Gap.sm + 2),
+          Text(
+            brandWordmark,
+            style: TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 2.6,
+              color: c.text,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
