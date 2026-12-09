@@ -14,6 +14,7 @@ dependencies:
     sdk: flutter
   flutter_riverpod: ^2.6.1
   intl: any # version is pinned by flutter_localizations
+  shared_preferences: ^2.3.0
   trader_core:
     path: ../packages/core
 

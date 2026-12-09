@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:trader_calc_app/app.dart';
 import 'package:trader_calc_app/features/calculators/calculators_home.dart';
 import 'package:trader_calc_app/features/calculators/index_column.dart';
+import 'package:trader_calc_app/features/settings/settings_screen.dart';
 import 'package:trader_calc_app/l10n/strings.dart';
 import 'package:trader_calc_app/shell/bottom_nav.dart';
 import 'package:trader_calc_app/shell/nav_rail.dart';
@@ -260,11 +261,11 @@ void main() {
         expect(find.byType(CalculatorsHome), findsOneWidget);
       });
 
-      testWidgets('other sections are placeholders with their title',
+      testWidgets('sections without a screen are placeholders with their title',
           (tester) async {
         await _pump(tester, locale, 1280);
 
-        await tester.tap(_inRail(s.navSettings));
+        await tester.tap(_inRail(s.navJournal));
         await tester.pumpAndSettle();
 
         expect(find.byType(SectionPlaceholder), findsOneWidget);
@@ -272,10 +273,22 @@ void main() {
         expect(
           find.descendant(
             of: find.byType(SectionPlaceholder),
-            matching: find.text(s.navSettings),
+            matching: find.text(s.navJournal),
           ),
           findsOneWidget,
         );
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('Settings opens the settings screen', (tester) async {
+        await _pump(tester, locale, 1280);
+
+        await tester.tap(_inRail(s.navSettings));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(SettingsScreen), findsOneWidget);
+        expect(find.byType(SectionPlaceholder), findsNothing);
+        expect(find.byType(IndexColumn), findsNothing);
         expect(tester.takeException(), isNull);
       });
 
@@ -288,7 +301,7 @@ void main() {
           expect(tester.takeException(), isNull, reason: section.name);
         }
         // Settings was last.
-        expect(find.byType(SectionPlaceholder), findsOneWidget);
+        expect(find.byType(SettingsScreen), findsOneWidget);
       });
     });
 
