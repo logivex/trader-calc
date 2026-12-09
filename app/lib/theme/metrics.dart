@@ -26,6 +26,15 @@ abstract final class Metrics {
   /// Selection rule of nav items and index rows (2 px accent).
   static const double rule = 2;
 
+  /// Width a result row keeps for its label before the value wraps.
+  static const double labelMinWidth = 96;
+
+  /// Smallest size the hero figure scales down to.
+  static const double heroMinSize = 20;
+
+  /// How long the "copied" underline stays.
+  static const Duration copiedMark = Duration(milliseconds: 600);
+
   /// Screen change: fade only (docs/DESIGN.md section 3.3: 150 to 250 ms).
   static const Duration screenFade = Duration(milliseconds: 200);
 

@@ -26,7 +26,8 @@
 - [x] 23 shell: NavRail, BottomNav, IndexColumn
 - [x] 24 settings: persisted language and theme
 - [x] 25 settings: calculator defaults (fee, lev, risk, mmr)
-- [ ] 26+ app layer
+- [x] 26 number display and result components
+- [ ] 27+ app layer
 
 ## Notes for next phase
 
@@ -124,4 +125,7 @@
 - `acceptDefault` is Python `changed()`: unparsable, blank, negative, lev < 1 and mmr >= 50 are ignored (last valid value stays, nothing written). Stored as text under `default_fee|lev|risk|mmr`; on load the same rules apply, so a bad stored value gives the core default.
 - Settings fields keep what was typed (like the Python entries) and show `fmtG(value)` (Python `:g`) when the screen opens. Python's `defaults_changed`/retarget (re-filling untouched inputs) and "Reset all inputs" are NOT built: they belong with the calculator screens.
 - New fa/en copy (settingsDefaults*, default*) needs the same native fa review. flutter analyze/test NOT run by the author (no Flutter here); tests in test/calc_defaults_test.dart.
-
+- Phase 26: widgets/results.dart has ResultValue.of, DecimalColumn (wrap the rows of one pane), ResultRow, HeroFigure, VerdictLine, Notice; S has cellText/resultLabel/verdictText/noticeText. Not wired into a screen; hero indexes and emphasis lists belong to the screens.
+- Zero drops `+` and `-` on screen (copy keeps the core text). In fa the LRI/PDI isolate includes the template's sign and unit around `{n}`.
+- Open: Copy results differs (Python: title, inputs, `Label: value`, skips `-`; DESIGN 4.6: label TAB value). Literal numbers like `100%` in fa templates are not isolated; check on screen. Persian digits are not built.
+- flutter analyze/test NOT run by the author (no Flutter here); tests in test/result_components_test.dart.
