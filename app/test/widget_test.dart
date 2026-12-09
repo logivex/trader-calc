@@ -5,6 +5,7 @@ import 'package:trader_calc_app/app.dart';
 import 'package:trader_calc_app/features/calculators/calculators_home.dart';
 import 'package:trader_calc_app/l10n/strings.dart';
 import 'package:trader_calc_app/shell/brand.dart';
+import 'package:trader_calc_app/shell/nav_rail.dart';
 
 const _phone = Size(390, 844);
 const _wide = Size(1000, 800);
@@ -30,7 +31,7 @@ Future<void> _pump(
 }
 
 TextDirection _direction(WidgetTester tester) =>
-    Directionality.of(tester.element(find.byType(CalculatorsHome)));
+    Directionality.of(tester.element(find.byType(Scaffold)));
 
 void main() {
   group('default language (English)', () {
@@ -41,9 +42,7 @@ void main() {
       expect(_direction(tester), TextDirection.ltr);
       expect(find.text('Quick P/L'), findsOneWidget);
       expect(find.text('Position'), findsOneWidget);
-      expect(find.text('Calculators'), findsWidgets);
-      expect(find.text('13 of 13 ready'), findsOneWidget);
-      expect(find.textContaining('LOGIVEX'), findsOneWidget);
+      expect(find.text('Calculators'), findsOneWidget);
       // Nothing Persian on the default screen.
       expect(find.text('سود و زیان سریع'), findsNothing);
     });
@@ -74,10 +73,8 @@ void main() {
       expect(_direction(tester), TextDirection.rtl);
       expect(find.text('سود و زیان سریع'), findsOneWidget);
       expect(find.text('پوزیشن'), findsOneWidget);
-      expect(find.text('ماشین‌حساب‌ها'), findsWidgets);
+      expect(find.text('ماشین‌حساب‌ها'), findsOneWidget);
       expect(find.text('Quick P/L'), findsNothing);
-      // The brand stays Latin in Persian.
-      expect(find.textContaining('LOGIVEX'), findsOneWidget);
     });
 
     testWidgets('mirrors: index number sits after the title (start = right)',
@@ -90,48 +87,26 @@ void main() {
     });
   });
 
-  group('adaptive layouts', () {
-    testWidgets('phone (< 840): bottom navigation, no rail', (tester) async {
-      await _pump(tester, size: _phone);
-
-      expect(find.byType(NavigationBar), findsOneWidget);
-      expect(find.byType(NavigationRail), findsNothing);
-      expect(find.text('Quick P/L'), findsOneWidget);
-    });
-
-    testWidgets('wide (>= 840): navigation rail, no bottom bar',
-        (tester) async {
-      await _pump(tester, size: _wide);
-
-      expect(find.byType(NavigationRail), findsOneWidget);
-      expect(find.byType(NavigationBar), findsNothing);
-      expect(find.text('Quick P/L'), findsOneWidget);
-      // Rail labels are localised too.
-      expect(find.text('Settings'), findsOneWidget);
-    });
-
-    testWidgets('wide + Persian: rail is localised and the layout is RTL',
+  group('brand and rail', () {
+    testWidgets('the rail is on the right in Persian, content left of it',
         (tester) async {
       await _pump(tester, size: _wide, locale: const Locale('fa'));
 
       expect(_direction(tester), TextDirection.rtl);
-      expect(find.byType(NavigationRail), findsOneWidget);
+      expect(find.byType(NavRail), findsOneWidget);
       expect(find.text('تنظیمات'), findsOneWidget);
-      expect(find.text('سود و زیان سریع'), findsOneWidget);
-      // In RTL the rail is on the right, the content on the left of it.
-      final rail = tester.getCenter(find.byType(NavigationRail)).dx;
+      final rail = tester.getCenter(find.byType(NavRail)).dx;
       final content = tester.getCenter(find.byType(CalculatorsHome)).dx;
       expect(rail, greaterThan(content));
     });
 
-    testWidgets('extended rail shows the brand lockup, LTR also in Persian',
+    testWidgets('the brand lockup stays left to right in Persian',
         (tester) async {
       await _pump(tester, size: _wideExtended, locale: const Locale('fa'));
 
-      // Lockup wordmark + the header caption above the page title.
-      expect(find.textContaining('LOGIVEX'), findsNWidgets(2));
+      // Only the rail lockup shows the brand: no eyebrow line above the title.
+      expect(find.textContaining('LOGIVEX'), findsOneWidget);
       final wordmark = find.text('LOGIVEX');
-      expect(wordmark, findsOneWidget);
       expect(
         Directionality.of(tester.element(wordmark)),
         TextDirection.ltr,

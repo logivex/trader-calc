@@ -50,15 +50,6 @@ ThemeData buildTheme(Brightness brightness, Locale locale) {
     dividerColor: c.outline,
     splashFactory: NoSplash.splashFactory,
     hoverColor: c.text.withValues(alpha: 0.04),
-    navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: c.surface,
-      indicatorColor: c.accent.withValues(alpha: 0.14),
-      labelTextStyle: WidgetStatePropertyAll(type.caption),
-    ),
-    navigationRailTheme: NavigationRailThemeData(
-      backgroundColor: c.surface,
-      indicatorColor: c.accent.withValues(alpha: 0.14),
-    ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: c.surfaceHigh,

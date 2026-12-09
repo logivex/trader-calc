@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:trader_core/trader_core.dart';
 
 import '../../app.dart';
+import '../../shell/nav_section.dart';
+import '../../shell/shell_layout.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
+import 'index_column.dart';
 
 class CalcGroup {
   const CalcGroup(this.key, this.ids);
@@ -21,126 +23,46 @@ const calculatorGroups = <CalcGroup>[
   CalcGroup('levels', ['fib', 'pivot']),
 ];
 
-/// Home of the calculators: a quiet, typographic index.
+/// All calculator ids in index order (the numbering of the index).
+final calculatorOrder = <String>[
+  for (final g in calculatorGroups) ...g.ids,
+];
+
+/// The index as a page: the first screen of the Calculators section below
+/// 1100 px (docs/DESIGN.md section 7). From 1100 px the shell shows the
+/// [IndexColumn] next to the workspace instead.
 class CalculatorsHome extends ConsumerWidget {
   const CalculatorsHome({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(stringsProvider);
-    final type = context.type;
-    final total = calculatorGroups.fold<int>(0, (n, g) => n + g.ids.length);
-    final ready = calculators.length;
-
-    var index = 0;
-    final children = <Widget>[
-      Text(s.brandHeader, style: type.caption),
-      const SizedBox(height: Gap.sm + 4),
-      Text(s.navCalculators, style: type.title),
-      const SizedBox(height: Gap.xs),
-      Text(s.readyCount(ready, total), style: type.caption),
-      const SizedBox(height: Gap.xl),
-    ];
-
-    for (final g in calculatorGroups) {
-      children.add(_GroupLabel(s.groupTitle(g.key)));
-      for (final id in g.ids) {
-        index++;
-        children.add(
-          _CalcRow(
-            index: index.toString().padLeft(2, '0'),
-            title: s.calcTitle(id),
-            ready: calculators.containsKey(id),
-          ),
-        );
-      }
-      children.add(const SizedBox(height: Gap.lg + 4));
-    }
-
-    return Center(
+    return Align(
+      alignment: AlignmentDirectional.topStart,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 720),
-        child: ListView(
-          padding: const EdgeInsets.symmetric(
-            horizontal: Gap.lg,
-            vertical: Gap.xl,
-          ),
-          children: children,
-        ),
-      ),
-    );
-  }
-}
-
-class _GroupLabel extends StatelessWidget {
-  const _GroupLabel(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Gap.xs),
-      child: Text(text, style: context.type.caption),
-    );
-  }
-}
-
-class _CalcRow extends StatelessWidget {
-  const _CalcRow(
-      {required this.index, required this.title, required this.ready});
-
-  final String index;
-  final String title;
-  final bool ready;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return InkWell(
-      onTap: () {}, // TODO: open the calculator screen (Phase 3)
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: Gap.xs),
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: c.outline)),
-        ),
-        child: Row(
+        constraints:
+            const BoxConstraints(maxWidth: ShellLayout.indexPageMaxWidth),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SizedBox(
-              width: 36,
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                  Gap.md, Gap.lg, Gap.md, Gap.xs),
               child: Text(
-                index,
-                style: numberStyle.merge(context.type.caption),
+                NavSection.calculators.label(s),
+                style: context.type.title,
               ),
             ),
             Expanded(
-              child: Text(title, style: context.type.body),
+              child: IndexColumn(
+                s: s,
+                selectedId: null,
+                onSelect: (id) =>
+                    ref.read(openCalculatorProvider.notifier).state = id,
+              ),
             ),
-            _StatusDot(ready: ready),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// Filled = ported and verified against the golden vectors. Hollow = not yet.
-class _StatusDot extends StatelessWidget {
-  const _StatusDot({required this.ready});
-
-  final bool ready;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.colors;
-    return Container(
-      width: 8,
-      height: 8,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: ready ? c.pos : null,
-        border:
-            ready ? null : Border.all(color: c.textDim.withValues(alpha: 0.7)),
       ),
     );
   }
