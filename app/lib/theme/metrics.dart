@@ -1,0 +1,56 @@
+import 'package:flutter/material.dart';
+
+import 'tokens.dart';
+
+/// Sizes and motion shared by the base input components (docs/DESIGN.md
+/// section 3.3 and 6). Widgets read them from here instead of typing numbers.
+abstract final class Metrics {
+  /// Row height on pointer devices.
+  static const double rowPointer = 28;
+
+  /// Row height on touch devices (Android).
+  static const double rowTouch = 40;
+
+  /// Every line in the UI is a 1 px hairline.
+  static const double hairline = 1;
+
+  /// Gap between a control and its 1 px focus outline.
+  static const double focusGap = 2;
+
+  /// Width of the value area of a number field.
+  static const double valueWidth = 96;
+
+  /// Minimum width of the 2-character unit slot of a number field.
+  static const double unitWidth = 20;
+
+  /// Hover and focus colour change.
+  static const Duration stateMotion = Duration(milliseconds: 120);
+
+  static bool isTouch(BuildContext context) =>
+      switch (Theme.of(context).platform) {
+        TargetPlatform.android ||
+        TargetPlatform.iOS ||
+        TargetPlatform.fuchsia =>
+          true,
+        _ => false,
+      };
+
+  static double rowHeight(BuildContext context) =>
+      isTouch(context) ? rowTouch : rowPointer;
+
+  /// [stateMotion], or zero when the platform asks for reduced motion.
+  static Duration motion(BuildContext context) =>
+      MediaQuery.disableAnimationsOf(context) ? Duration.zero : stateMotion;
+}
+
+/// Colours derived from the tokens for interaction states.
+extension TraderStateColors on TraderColors {
+  /// Hover on any row: text colour at 4% alpha.
+  Color get hoverTint => text.withValues(alpha: 0.04);
+
+  /// Fully transparent, the resting fill of a hoverable row.
+  Color get clear => text.withValues(alpha: 0);
+
+  /// Text selection fill.
+  Color get selectionTint => accent.withValues(alpha: 0.3);
+}

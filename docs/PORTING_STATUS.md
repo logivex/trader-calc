@@ -22,7 +22,8 @@
 - [x] 19 fib+pivot
 - [x] 20 i18n default en
 - [x] 21 fonts, tokens, design spec
-- [ ] 22+ app layer
+- [x] 22 base components: TextButton, SegmentedChoice, NumberField
+- [ ] 23+ app layer
 
 ## Notes for next phase
 
@@ -102,3 +103,8 @@
 - `buildTheme(brightness, locale)` now needs the locale. Text styles are `context.type` (`TraderType` in theme/typography.dart: display, displayCompact, title, body, caption, wordmark); widgets must not set fontFamily, fontWeight or letterSpacing themselves. `numberStyle` moved there too; Radii.card/field are gone, Radii.sm = 2.
 - Not changed on purpose (phases 22-23): the home eyebrow `s.brandHeader` and the `X of 13 ready` line, status dots, icons and the Material nav indicators are still there although DESIGN.md section 11 bans them. Persian line height 1.7 is applied to body and caption only.
 - Light `pos` on surfaceHigh has contrast 4.50 (limit 4.5): do not darken surfaceHigh or lighten pos without re-running theme_test.dart. flutter analyze/test NOT run by the author (no Flutter here).
+- Phase 22: `app/lib/widgets/` has `TraderTextButton` (never disabled; `filled` for the one accent button), `SegmentedChoice<T>` and `NumberField`, exported by `widgets.dart`; none is wired into a screen yet. All text (label, unit, placeholder, invalid caption) is passed in already localised, so the components own no strings.
+- `theme/metrics.dart` adds `Metrics` (row 28 / 40 by platform, hairline, focus gap, 120 ms motion that is zero under reduced motion) and `TraderStateColors` (hoverTint, clear, selectionTint). `FocusRing` is the shared 1 px accent outline with 2 px offset.
+- NumberField: no formatter; echo `= value` uses `fmtNum(parseNumber(text))` only when the text is not a plain ASCII number; invalid shows after blur or Enter and clears on typing; Esc restores the text from focus time; `isLast` keeps focus on Enter and selects all, otherwise `nextFocus()` (next focusable, not strictly the next field).
+- SegmentedChoice follows DESIGN.md: arrows move an outline, Space/Enter select (it does not select on arrow). Left/Right follow the visual order, so they swap in RTL.
+- flutter analyze/test NOT run by the author (no Flutter here); test/base_components_test.dart covers en and fa.
