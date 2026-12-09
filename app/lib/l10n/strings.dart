@@ -50,6 +50,21 @@ class S {
   String get navShortSimulator => _t('شبیه‌ساز', 'Simulator');
   String get navShortJournal => _t('ژورنال', 'Journal');
   String get navShortSettings => _t('تنظیمات', 'Settings');
+  // Settings screen (docs/DESIGN.md section 6, SettingRow). The two language
+  // names are the same in both languages: each shows in its own script.
+  String get settingsSubtitle => _t(
+      'زبان و ظاهر برنامه. تغییرات خودکار ذخیره می‌شوند.',
+      'Language and theme. Changes are saved automatically.');
+  String get settingsLanguage => _t('زبان', 'Language');
+  String get settingsLanguageHint =>
+      _t('زبان رابط برنامه', 'Language of the interface');
+  String get settingsTheme => _t('پوسته', 'Theme');
+  String get settingsThemeHint => _t('طرح رنگ برنامه', 'Colour scheme');
+  String get themeDark => _t('تیره', 'Dark');
+  String get themeLight => _t('روشن', 'Light');
+  static const languageNameEn = 'English';
+  static const languageNameFa = 'فارسی';
+
   String get notPorted => _t('هسته‌ی این ماشین‌حساب هنوز پورت نشده است.',
       'This calculator core is not ported yet.');
 

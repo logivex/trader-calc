@@ -2,17 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'features/settings/app_settings.dart';
 import 'l10n/strings.dart';
 import 'shell/adaptive_shell.dart';
 import 'theme/app_theme.dart';
 
-/// Persisted later (Phase 5: settings storage). For now: in-memory defaults.
-final localeProvider = StateProvider<Locale>((ref) => const Locale('en'));
+/// Locale of the chosen language ([settingsProvider]): English until the user
+/// picks Persian in Settings, then Persian on every start.
+final localeProvider =
+    Provider<Locale>((ref) => ref.watch(settingsProvider).language.locale);
 
 /// Strings for the current [localeProvider] value; widgets read this instead
 /// of constructing [S] themselves.
 final stringsProvider = Provider<S>((ref) => S(ref.watch(localeProvider)));
-final themeModeProvider = StateProvider<ThemeMode>((ref) => ThemeMode.dark);
+
+/// Dark until the user picks light in Settings ([settingsProvider]).
+final themeModeProvider =
+    Provider<ThemeMode>((ref) => ref.watch(settingsProvider).theme.mode);
 
 class TraderCalcApp extends ConsumerWidget {
   const TraderCalcApp({super.key});

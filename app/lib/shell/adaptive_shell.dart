@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../app.dart';
 import '../features/calculators/calculators_home.dart';
 import '../features/calculators/index_column.dart';
+import '../features/settings/settings_screen.dart';
 import '../theme/metrics.dart';
 import '../theme/tokens.dart';
 import 'bottom_nav.dart';
@@ -44,7 +45,9 @@ class AdaptiveShell extends ConsumerWidget {
         }
 
         final Widget workspace;
-        if (section != NavSection.calculators) {
+        if (section == NavSection.settings) {
+          workspace = const SettingsScreen(key: ValueKey('settings'));
+        } else if (section != NavSection.calculators) {
           workspace = SectionPlaceholder(
             key: ValueKey(section),
             title: section.label(s),
