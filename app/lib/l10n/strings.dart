@@ -28,6 +28,36 @@ class S {
   /// reference text otherwise. Digits are not converted here.
   String msg(Msg m) => isFa ? renderMsgFa(m) : m.en;
 
+  /// Text of a result cell: word cells are translated, numbers stay as is.
+  String cellText(Cell cell) {
+    final m = cell.msg;
+    return m == null ? cell.text : msg(m);
+  }
+
+  /// Label of row [i]: the dynamic label of [result] if it has one.
+  String resultLabel(CalcCells result, int i, String fallback) {
+    final m = i < result.labelMsgs.length ? result.labelMsgs[i] : null;
+    return m == null ? fallback : msg(m);
+  }
+
+  String? verdictText(CalcCells result) {
+    final m = result.verdictMsg;
+    return m == null ? null : msg(m);
+  }
+
+  /// Notice for a validation message or a raised error; null for a result.
+  String? noticeText(CalcOutcome outcome) {
+    switch (outcome) {
+      case final CalcMessage failed:
+        final m = failed.msg;
+        return m == null ? failed.message : msg(m);
+      case CalcRaised():
+        return msg(const Msg('page.raised'));
+      case CalcCells():
+        return null;
+    }
+  }
+
   String get appName => fullAppName;
 
   String groupTitle(String key) => switch (key) {

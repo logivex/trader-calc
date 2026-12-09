@@ -133,9 +133,23 @@ const Map<String, String> faMessages = {
   'pivot.high_low': 'سقف باید بالاتر از کف باشد.',
 };
 
+final RegExp _rtlLetter = RegExp(
+    r'[\u0621-\u064A\u066E-\u06D3\u06D5\u06FA-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFC]');
+
+/// A placeholder with the sign and unit written around it in the template.
+final RegExp _slot = RegExp(r'([+-]?)\{(\d+)\}([%xR]?)');
+
 /// Persian text of [m]. Falls back to the English text when a key has no
 /// Persian template (the test keeps that from happening).
+///
+/// A numeric or Latin argument is wrapped in LRI/PDI together with its sign
+/// and unit, so `-{0}%` keeps its order in RTL. Persian arguments are not.
 String renderMsgFa(Msg m) {
   final t = faMessages[m.key];
-  return t == null ? m.en : renderTemplate(t, m.args);
+  if (t == null) return m.en;
+  return t.replaceAllMapped(_slot, (match) {
+    final arg = m.args[int.parse(match[2]!)];
+    final token = '${match[1]}$arg${match[3]}';
+    return _rtlLetter.hasMatch(arg) ? token : '\u2066$token\u2069';
+  });
 }

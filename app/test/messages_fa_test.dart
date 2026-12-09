@@ -27,6 +27,7 @@ void main() {
   test('S.msg picks the language and substitutes the arguments', () {
     const m = Msg('pnl.profit', ['989.50', '1,000.00']);
     expect(const S(Locale('en')).msg(m), 'Profit of 989.50 on 1,000.00 margin');
-    expect(const S(Locale('fa')).msg(m), 'سود 989.50 روی 1,000.00 مارجین');
+    expect(const S(Locale('fa')).msg(m),
+        'سود \u2066989.50\u2069 روی \u20661,000.00\u2069 مارجین');
   });
 }
