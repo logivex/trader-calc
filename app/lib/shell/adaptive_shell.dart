@@ -3,84 +3,117 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app.dart';
 import '../features/calculators/calculators_home.dart';
+import '../features/calculators/index_column.dart';
+import '../theme/metrics.dart';
 import '../theme/tokens.dart';
-import 'brand.dart';
+import 'bottom_nav.dart';
+import 'nav_rail.dart';
+import 'nav_section.dart';
+import 'shell_layout.dart';
+import 'workspace.dart';
 
-/// Phone: bottom navigation. Desktop / tablet (>= 840 px): navigation rail
-/// with the Logivex mark on top.
-class AdaptiveShell extends ConsumerStatefulWidget {
+/// Navigation shell of docs/DESIGN.md section 7, by window width:
+///
+/// * 1100 and up: rail (176) + index column (232) + workspace;
+/// * 840 to 1099: rail + workspace; the index is a page, reached by the text
+///   link back to Calculators;
+/// * under 840: bottom navigation and one stacked screen.
+class AdaptiveShell extends ConsumerWidget {
   const AdaptiveShell({super.key});
 
   @override
-  ConsumerState<AdaptiveShell> createState() => _AdaptiveShellState();
-}
-
-class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
-  int _index = 0;
-
-  static const _icons = <IconData>[
-    Icons.calculate_outlined,
-    Icons.functions_rounded,
-    Icons.auto_graph_rounded,
-    Icons.menu_book_outlined,
-    Icons.tune_rounded,
-  ];
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(stringsProvider);
-    final labels = [
-      s.navCalculators,
-      s.navScientific,
-      s.navSimulator,
-      s.navJournal,
-      s.navSettings
-    ];
-    final body = _index == 0
-        ? const CalculatorsHome()
-        : Center(
-            child: Text(labels[
-                _index])); // TODO: scientific / simulator / journal / settings
+    final section = ref.watch(navSectionProvider);
+    final open = ref.watch(openCalculatorProvider);
 
     return LayoutBuilder(
       builder: (context, box) {
-        if (box.maxWidth >= 840) {
-          final extended = box.maxWidth >= 1100;
+        final showRail = box.maxWidth >= ShellLayout.railBreakpoint;
+        final sideIndex = box.maxWidth >= ShellLayout.indexBreakpoint &&
+            section == NavSection.calculators;
+
+        void select(NavSection next) {
+          // Tapping Calculators again in a stacked layout returns to the index.
+          if (next == NavSection.calculators &&
+              section == NavSection.calculators &&
+              box.maxWidth < ShellLayout.indexBreakpoint) {
+            ref.read(openCalculatorProvider.notifier).state = null;
+          }
+          ref.read(navSectionProvider.notifier).state = next;
+        }
+
+        final Widget workspace;
+        if (section != NavSection.calculators) {
+          workspace = SectionPlaceholder(
+            key: ValueKey(section),
+            title: section.label(s),
+          );
+        } else if (sideIndex) {
+          final id = open ?? calculatorOrder.first;
+          workspace = CalculatorPlaceholder(
+            key: ValueKey('calc-$id'),
+            s: s,
+            id: id,
+          );
+        } else if (open == null) {
+          workspace = const CalculatorsHome(key: ValueKey('index-page'));
+        } else {
+          workspace = CalculatorPlaceholder(
+            key: ValueKey('calc-$open'),
+            s: s,
+            id: open,
+            onBack: () =>
+                ref.read(openCalculatorProvider.notifier).state = null,
+          );
+        }
+
+        // Screen changes are a fade only; none under reduced motion.
+        final fade = AnimatedSwitcher(
+          duration: Metrics.screenMotion(context),
+          layoutBuilder: (current, previous) => Stack(
+            fit: StackFit.expand,
+            children: [...previous, if (current != null) current],
+          ),
+          child: workspace,
+        );
+
+        if (!showRail) {
           return Scaffold(
-            body: Row(
-              children: [
-                NavigationRail(
-                  extended: extended,
-                  labelType: extended
-                      ? NavigationRailLabelType.none
-                      : NavigationRailLabelType.all,
-                  selectedIndex: _index,
-                  onDestinationSelected: (i) => setState(() => _index = i),
-                  leading: Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: Gap.md, vertical: Gap.lg),
-                    child: extended ? const BrandLockup() : const BrandMark(),
-                  ),
-                  destinations: [
-                    for (var i = 0; i < labels.length; i++)
-                      NavigationRailDestination(
-                          icon: Icon(_icons[i]), label: Text(labels[i])),
-                  ],
-                ),
-                Expanded(child: SafeArea(child: body)),
-              ],
+            body: SafeArea(child: fade),
+            bottomNavigationBar: BottomNav(
+              s: s,
+              selected: section,
+              onSelect: select,
             ),
           );
         }
+
+        final c = context.colors;
         return Scaffold(
-          body: SafeArea(child: body),
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: _index,
-            onDestinationSelected: (i) => setState(() => _index = i),
-            destinations: [
-              for (var i = 0; i < labels.length; i++)
-                NavigationDestination(icon: Icon(_icons[i]), label: labels[i]),
-            ],
+          body: SafeArea(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                NavRail(s: s, selected: section, onSelect: select),
+                if (sideIndex)
+                  Container(
+                    width: ShellLayout.indexWidth,
+                    decoration: BoxDecoration(
+                      color: c.surface,
+                      border:
+                          BorderDirectional(end: BorderSide(color: c.outline)),
+                    ),
+                    child: IndexColumn(
+                      s: s,
+                      selectedId: open ?? calculatorOrder.first,
+                      onSelect: (id) =>
+                          ref.read(openCalculatorProvider.notifier).state = id,
+                    ),
+                  ),
+                Expanded(child: fade),
+              ],
+            ),
           ),
         );
       },

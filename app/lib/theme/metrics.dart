@@ -23,6 +23,12 @@ abstract final class Metrics {
   /// Minimum width of the 2-character unit slot of a number field.
   static const double unitWidth = 20;
 
+  /// Selection rule of nav items and index rows (2 px accent).
+  static const double rule = 2;
+
+  /// Screen change: fade only (docs/DESIGN.md section 3.3: 150 to 250 ms).
+  static const Duration screenFade = Duration(milliseconds: 200);
+
   /// Hover and focus colour change.
   static const Duration stateMotion = Duration(milliseconds: 120);
 
@@ -41,6 +47,10 @@ abstract final class Metrics {
   /// [stateMotion], or zero when the platform asks for reduced motion.
   static Duration motion(BuildContext context) =>
       MediaQuery.disableAnimationsOf(context) ? Duration.zero : stateMotion;
+
+  /// [screenFade], or zero when the platform asks for reduced motion.
+  static Duration screenMotion(BuildContext context) =>
+      MediaQuery.disableAnimationsOf(context) ? Duration.zero : screenFade;
 }
 
 /// Colours derived from the tokens for interaction states.

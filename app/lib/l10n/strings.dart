@@ -30,10 +30,6 @@ class S {
 
   String get appName => fullAppName;
 
-  /// Small caption above the page title (brand, always Latin).
-  String get brandHeader =>
-      '$brandWordmark  \u00B7  ${productName.toUpperCase()}';
-
   String groupTitle(String key) => switch (key) {
         'position' => _t('پوزیشن', 'Position'),
         'risk' => _t('ریسک', 'Risk'),
@@ -42,16 +38,20 @@ class S {
         _ => key,
       };
 
-  String readyCount(int ready, int total) =>
-      _t('$ready از $total آماده', '$ready of $total ready');
   String get navCalculators => _t('ماشین‌حساب‌ها', 'Calculators');
   String get navScientific => _t('علمی', 'Scientific');
   String get navSimulator => _t('شبیه‌ساز', 'Simulator');
   String get navJournal => _t('ژورنال', 'Journal');
   String get navSettings => _t('تنظیمات', 'Settings');
+
+  // Short labels for the bottom navigation (docs/DESIGN.md section 6).
+  String get navShortCalculators => _t('محاسبه', 'Calc');
+  String get navShortScientific => _t('علمی', 'Scientific');
+  String get navShortSimulator => _t('شبیه‌ساز', 'Simulator');
+  String get navShortJournal => _t('ژورنال', 'Journal');
+  String get navShortSettings => _t('تنظیمات', 'Settings');
   String get notPorted => _t('هسته‌ی این ماشین‌حساب هنوز پورت نشده است.',
       'This calculator core is not ported yet.');
-  String get ready => _t('هسته آماده است', 'Core ready');
 
   String calcTitle(String id) => (isFa ? _calcFa : _calcEn)[id] ?? id;
 

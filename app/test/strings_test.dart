@@ -59,8 +59,11 @@ void main() {
         (_en.navJournal, _fa.navJournal),
         (_en.navSettings, _fa.navSettings),
         (_en.notPorted, _fa.notPorted),
-        (_en.ready, _fa.ready),
-        (_en.readyCount(3, 13), _fa.readyCount(3, 13)),
+        (_en.navShortCalculators, _fa.navShortCalculators),
+        (_en.navShortScientific, _fa.navShortScientific),
+        (_en.navShortSimulator, _fa.navShortSimulator),
+        (_en.navShortJournal, _fa.navShortJournal),
+        (_en.navShortSettings, _fa.navShortSettings),
       ];
       for (final (en, fa) in pairs) {
         expect(en.trim(), isNotEmpty);
@@ -71,21 +74,29 @@ void main() {
       }
     });
 
-    test('readyCount interpolates both numbers', () {
-      expect(_en.readyCount(3, 13), '3 of 13 ready');
-      expect(_fa.readyCount(3, 13), contains('3'));
-      expect(_fa.readyCount(3, 13), contains('13'));
+    test('bottom navigation labels are short (fit 72 px at 360 px)', () {
+      for (final s in [_en, _fa]) {
+        final labels = [
+          s.navShortCalculators,
+          s.navShortScientific,
+          s.navShortSimulator,
+          s.navShortJournal,
+          s.navShortSettings,
+        ];
+        for (final l in labels) {
+          expect(l.length, lessThanOrEqualTo(10), reason: l);
+        }
+      }
+      expect(_en.navShortCalculators, 'Calc');
+      expect(_fa.navShortCalculators, 'محاسبه');
     });
 
     test('the brand is Latin and identical in both languages', () {
       expect(_en.appName, fullAppName);
       expect(_fa.appName, fullAppName);
-      expect(_en.brandHeader, _fa.brandHeader);
       expect(_persianLetters.hasMatch(_fa.appName), isFalse);
-      expect(_persianLetters.hasMatch(_fa.brandHeader), isFalse);
       expect(brandWordmark, 'LOGIVEX');
-      expect(_en.brandHeader, startsWith(brandWordmark));
-      expect(_en.brandHeader, contains(productName.toUpperCase()));
+      expect(fullAppName, '$brandName $productName');
     });
   });
 }

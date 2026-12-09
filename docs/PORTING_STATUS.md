@@ -23,7 +23,8 @@
 - [x] 20 i18n default en
 - [x] 21 fonts, tokens, design spec
 - [x] 22 base components: TextButton, SegmentedChoice, NumberField
-- [ ] 23+ app layer
+- [x] 23 shell: NavRail, BottomNav, IndexColumn
+- [ ] 24+ app layer
 
 ## Notes for next phase
 
@@ -108,3 +109,7 @@
 - NumberField: no formatter; echo `= value` uses `fmtNum(parseNumber(text))` only when the text is not a plain ASCII number; invalid shows after blur or Enter and clears on typing; Esc restores the text from focus time; `isLast` keeps focus on Enter and selects all, otherwise `nextFocus()` (next focusable, not strictly the next field).
 - SegmentedChoice follows DESIGN.md: arrows move an outline, Space/Enter select (it does not select on arrow). Left/Right follow the visual order, so they swap in RTL.
 - flutter analyze/test NOT run by the author (no Flutter here); test/base_components_test.dart covers en and fa.
+- Phase 23: shell is text only (no icons, status dots, eyebrow or ready count; `brandHeader`, `readyCount`, `ready` and the Material nav themes are gone). `NavSection` + `navSectionProvider`/`openCalculatorProvider` live in shell/nav_section.dart; breakpoints and widths in shell/shell_layout.dart.
+- `NavTarget` (widgets/) is the one tap target for rail items, bottom items, index rows and the back link: selection is the 2 px accent rule (accent is close to text colour), hover tint, focus is a 1 px accent outline drawn 2 px INSIDE (adjacent rows hide an outer ring). `IndexColumn`/`IndexRow` have no background; the shell wraps them in a pane (>= 1100) or `CalculatorsHome` shows them as a page.
+- Calculators and sections are placeholders (`CalculatorPlaceholder`, `SectionPlaceholder` in shell/workspace.dart: title and, under 1100, the link back to the index). Replace the placeholder body with CalcLayout; `WorkspaceFrame` already gives left alignment, 1120 max and 24 padding.
+- Tests: test/shell_test.dart (360/840/1280 in en and fa, selection, back link, banned elements, long Persian row); widget_test.dart and strings_test.dart updated. flutter analyze/test NOT run by the author (no Flutter here).
