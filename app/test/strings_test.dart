@@ -64,6 +64,11 @@ void main() {
         (_en.navShortSimulator, _fa.navShortSimulator),
         (_en.navShortJournal, _fa.navShortJournal),
         (_en.navShortSettings, _fa.navShortSettings),
+        (_en.settingsDefaults, _fa.settingsDefaults),
+        (_en.defaultFee, _fa.defaultFee),
+        (_en.defaultLev, _fa.defaultLev),
+        (_en.defaultRisk, _fa.defaultRisk),
+        (_en.defaultMmr, _fa.defaultMmr),
       ];
       for (final (en, fa) in pairs) {
         expect(en.trim(), isNotEmpty);

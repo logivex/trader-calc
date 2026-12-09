@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:trader_core/trader_core.dart';
 
 import 'key_value_store.dart';
 
@@ -44,43 +45,124 @@ enum AppTheme {
       };
 }
 
+/// The four calculator defaults of the Python Settings page (`DEFAULTS`):
+/// fee, leverage, risk and maintenance margin. They are the fields of the
+/// core [Settings].
+enum CalcDefault {
+  fee,
+  lev,
+  risk,
+  mmr;
+
+  /// Key of this default in the key-value store.
+  String get storageKey => 'default_$name';
+
+  /// This default's value in [s].
+  double read(Settings s) => switch (this) {
+        CalcDefault.fee => s.fee,
+        CalcDefault.lev => s.lev,
+        CalcDefault.risk => s.risk,
+        CalcDefault.mmr => s.mmr,
+      };
+
+  /// [s] with this default set to [x].
+  Settings apply(Settings s, double x) => switch (this) {
+        CalcDefault.fee => s.copyWith(fee: x),
+        CalcDefault.lev => s.copyWith(lev: x),
+        CalcDefault.risk => s.copyWith(risk: x),
+        CalcDefault.mmr => s.copyWith(mmr: x),
+      };
+}
+
+/// The value a user's [text] sets for [key], or `null` when it is ignored.
+///
+/// Same acceptance rules as Python `SettingsPage.changed`: text that does not
+/// parse (core [parseNumber], which also rejects non-finite numbers) and
+/// blank text are ignored, and so are negative values, a leverage below 1 and
+/// a maintenance margin of 50 or more.
+double? acceptDefault(CalcDefault key, String text) {
+  double? x;
+  try {
+    x = parseNumber(text);
+  } on FormatException {
+    return null;
+  }
+  if (x == null ||
+      x < 0 ||
+      (key == CalcDefault.lev && x < 1) ||
+      (key == CalcDefault.mmr && x >= 50)) {
+    return null;
+  }
+  return x;
+}
+
 /// Keys of the key-value store.
 abstract final class SettingKeys {
   static const language = 'language';
   static const theme = 'theme';
 }
 
-/// The persisted settings of this phase.
+/// The persisted settings: language, theme and the calculator defaults.
 @immutable
 class AppSettings {
   const AppSettings({
     this.language = AppLanguage.en,
     this.theme = AppTheme.dark,
+    this.defaults = const Settings(),
   });
 
   final AppLanguage language;
   final AppTheme theme;
 
-  /// Reads the settings from [store]; every missing or unknown value falls
-  /// back to its default.
-  factory AppSettings.load(KeyValueStore store) => AppSettings(
-        language: AppLanguage.parse(store.readString(SettingKeys.language)),
-        theme: AppTheme.parse(store.readString(SettingKeys.theme)),
-      );
+  /// Fee, leverage, risk and maintenance margin for new calculations.
+  final Settings defaults;
 
-  AppSettings copyWith({AppLanguage? language, AppTheme? theme}) => AppSettings(
+  /// Reads the settings from [store]; every missing or unknown value falls
+  /// back to its default. A stored default must pass [acceptDefault], so a
+  /// damaged or hand-edited value never reaches a calculator.
+  factory AppSettings.load(KeyValueStore store) {
+    var defaults = const Settings();
+    for (final key in CalcDefault.values) {
+      final x = acceptDefault(key, store.readString(key.storageKey) ?? '');
+      if (x != null) defaults = key.apply(defaults, x);
+    }
+    return AppSettings(
+      language: AppLanguage.parse(store.readString(SettingKeys.language)),
+      theme: AppTheme.parse(store.readString(SettingKeys.theme)),
+      defaults: defaults,
+    );
+  }
+
+  AppSettings copyWith({
+    AppLanguage? language,
+    AppTheme? theme,
+    Settings? defaults,
+  }) =>
+      AppSettings(
         language: language ?? this.language,
         theme: theme ?? this.theme,
+        defaults: defaults ?? this.defaults,
       );
 
   @override
   bool operator ==(Object other) =>
       other is AppSettings &&
       other.language == language &&
-      other.theme == theme;
+      other.theme == theme &&
+      other.defaults.fee == defaults.fee &&
+      other.defaults.lev == defaults.lev &&
+      other.defaults.risk == defaults.risk &&
+      other.defaults.mmr == defaults.mmr;
 
   @override
-  int get hashCode => Object.hash(language, theme);
+  int get hashCode => Object.hash(
+        language,
+        theme,
+        defaults.fee,
+        defaults.lev,
+        defaults.risk,
+        defaults.mmr,
+      );
 }
 
 /// The store behind the settings. In memory unless `main` overrides it with
@@ -107,7 +189,26 @@ class SettingsController extends Notifier<AppSettings> {
     state = state.copyWith(theme: theme);
     ref.read(keyValueStoreProvider).writeString(SettingKeys.theme, theme.code);
   }
+
+  /// Applies what the user typed for the default [key], like Python
+  /// `changed()`: text that [acceptDefault] ignores changes nothing (the last
+  /// valid value stays), an unchanged value writes nothing, and anything else
+  /// updates the state at once and is saved. Called on every edit.
+  void setDefault(CalcDefault key, String text) {
+    final x = acceptDefault(key, text);
+    if (x == null || x == key.read(state.defaults)) return;
+    state = state.copyWith(defaults: key.apply(state.defaults, x));
+    // Dart's shortest round-trip text; read back by core parseNumber.
+    ref.read(keyValueStoreProvider).writeString(key.storageKey, x.toString());
+  }
 }
 
 final settingsProvider =
     NotifierProvider<SettingsController, AppSettings>(SettingsController.new);
+
+/// The core [Settings] for the calculators: fee, leverage, risk and
+/// maintenance margin from [settingsProvider]. Passed to every calculator
+/// (`CalcFn(input, Settings)`) and used to pre-fill their inputs.
+final calcDefaultsProvider = Provider<Settings>(
+  (ref) => ref.watch(settingsProvider.select((s) => s.defaults)),
+);

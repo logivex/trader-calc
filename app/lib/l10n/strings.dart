@@ -53,8 +53,9 @@ class S {
   // Settings screen (docs/DESIGN.md section 6, SettingRow). The two language
   // names are the same in both languages: each shows in its own script.
   String get settingsSubtitle => _t(
-      'زبان و ظاهر برنامه. تغییرات خودکار ذخیره می‌شوند.',
-      'Language and theme. Changes are saved automatically.');
+      'زبان، ظاهر و مقادیر پیش‌فرض ماشین‌حساب‌ها. تغییرات خودکار ذخیره می‌شوند.',
+      'Language, theme and calculator defaults. Changes are saved '
+          'automatically.');
   String get settingsLanguage => _t('زبان', 'Language');
   String get settingsLanguageHint =>
       _t('زبان رابط برنامه', 'Language of the interface');
@@ -62,6 +63,23 @@ class S {
   String get settingsThemeHint => _t('طرح رنگ برنامه', 'Colour scheme');
   String get themeDark => _t('تیره', 'Dark');
   String get themeLight => _t('روشن', 'Light');
+  // Calculator defaults (the Python Settings page, DEFAULTS). Units are
+  // symbols (% and x), the same in both languages.
+  String get settingsDefaults =>
+      _t('مقادیر پیش‌فرض محاسبه‌های جدید', 'Defaults for new calculations');
+  String get settingsDefaultsHint => _t(
+      'نقطه‌ی شروع محاسبه‌های جدید. مقدار خالی، غیرعدد یا منفی، اهرم کمتر از '
+          '1 و نرخ مارجین نگهداری 50 یا بیشتر نادیده گرفته می‌شود و آخرین '
+          'مقدار معتبر می‌ماند.',
+      'Starting values for new calculations. A blank, non-numeric or negative '
+          'value, a leverage below 1 and a maintenance margin of 50 or more '
+          'are ignored and the last valid value stays.');
+  String get settingsDefaultInvalid => _t('عدد معتبر نیست. مقدار قبلی می‌ماند.',
+      'Not a number. The previous value stays.');
+  String get defaultFee => _t('کارمزد هر سمت', 'Fee per side');
+  String get defaultLev => _t('اهرم', 'Leverage');
+  String get defaultRisk => _t('ریسک هر معامله', 'Risk per trade');
+  String get defaultMmr => _t('مارجین نگهداری', 'Maintenance margin');
   static const languageNameEn = 'English';
   static const languageNameFa = 'فارسی';
 
