@@ -177,6 +177,27 @@ Future<void> _fillDd(WidgetTester tester) async {
   await _type(tester, 'cur', '8000');
 }
 
+/// 45% win rate, average win 2, average loss 1 (golden/calculators.json:
+/// Kelly 17.5%, expectancy +0.35R).
+Future<void> _fillKelly(WidgetTester tester) async {
+  await _type(tester, 'wr', '45');
+  await _type(tester, 'aw', '2');
+  await _type(tester, 'al', '1');
+}
+
+/// Up move 100 to 200.
+Future<void> _fillFib(WidgetTester tester) async {
+  await _type(tester, 'high', '200');
+  await _type(tester, 'low', '100');
+}
+
+/// Previous session 110 / 90 / close 104 (Classic PP 101.3333).
+Future<void> _fillPivot(WidgetTester tester) async {
+  await _type(tester, 'high', '110');
+  await _type(tester, 'low', '90');
+  await _type(tester, 'close', '104');
+}
+
 final Map<String, Future<void> Function(WidgetTester)> _fills = {
   'size': _fillSize,
   'rr': _fillRr,
@@ -186,6 +207,9 @@ final Map<String, Future<void> Function(WidgetTester)> _fills = {
   'fund': _fillFund,
   'comp': _fillComp,
   'dd': _fillDd,
+  'kelly': _fillKelly,
+  'fib': _fillFib,
+  'pivot': _fillPivot,
 };
 
 /// A field of each screen that gets a bad number in the overflow test.
@@ -198,6 +222,9 @@ const Map<String, String> _badField = {
   'fund': 'notional',
   'comp': 'start',
   'dd': 'peak',
+  'kelly': 'wr',
+  'fib': 'high',
+  'pivot': 'high',
 };
 
 Rect _rect(WidgetTester tester, String key) =>
@@ -1383,6 +1410,511 @@ void main() {
       });
     });
 
+    group('kelly screen ($tag)', () {
+      testWidgets('starts with 5 and 100, an Enter notice and dashes',
+          (tester) async {
+        await _pumpScreen(tester, locale, 'kelly');
+
+        expect(find.text(s.calcTitle('kelly')), findsOneWidget);
+        expect(find.text(s.calcSubtitle('kelly')), findsOneWidget);
+        // Losing streak length and Number of trades fall back to 5 and 100.
+        expect(find.text(s.optionalHint), findsNWidgets(2));
+        expect(_text(tester, 'streak'), '5');
+        expect(_text(tester, 'n'), '100');
+        final missing = [
+          for (final k in ['kelly.in.wr', 'kelly.in.aw', 'kelly.in.al'])
+            s.calcText(k),
+        ].join(s.listSeparator);
+        expect(_notice(tester), s.msg(Msg('page.enter', [missing])));
+        expect(_heroLabel(s.calcText('kelly.out.kelly')), findsOneWidget);
+        expect(_hero(emptyDash), findsOneWidget);
+        for (var i = 0; i < 10; i++) {
+          if (i != 5) {
+            expect(_inRow(i, emptyDash), findsOneWidget, reason: 'row $i');
+          }
+        }
+        // No result yet: the streak row has its fallback label.
+        expect(
+          find.descendant(
+            of: find.byKey(CalculatorScreen.rowKey(8)),
+            matching: find.text(s.calcText('kelly.out.streak')),
+          ),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('valid: hero, Expectancy (R) and Profit factor in tone',
+          (tester) async {
+        await _pumpScreen(tester, locale, 'kelly');
+        await _fillKelly(tester);
+        final c = _colors(tester);
+
+        expect(_notice(tester), isNull);
+        expect(_hero('17.5%'), findsOneWidget);
+        expect(_color(tester, _hero('17.5%')), c.accent);
+        expect(find.byKey(CalculatorScreen.rowKey(5)), findsNothing);
+        // Emphasis [2, 3]: pos with a positive edge.
+        expect(_color(tester, _inRow(2, '+0')), c.pos);
+        expect(_color(tester, _inRow(3, '1')), c.pos);
+        // Neutral on screen: Reward : Risk (acc), Expectancy / trade (pos),
+        // Break-even (warn), Half and Quarter Kelly (acc), streak odds (warn).
+        expect(_color(tester, _inRow(0, '1 : 2.00')), c.text);
+        expect(_color(tester, _inRow(1, '+0')), c.text);
+        expect(_color(tester, _inRow(4, '33')), c.text);
+        expect(_color(tester, _inRow(6, '8')), c.text);
+        expect(_color(tester, _inRow(7, '4')), c.text);
+        expect(_color(tester, _inRow(8, '92')), c.text);
+        final longest = s.msg(const Msg('kelly.cell_longest', ['6.4']));
+        expect(_inRow(9, longest), findsOneWidget);
+        final verdict = s.msg(const Msg('kelly.edge', ['+0.35']));
+        expect(_color(tester, find.text(verdict)), c.pos);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('the streak row takes its label from the inputs',
+          (tester) async {
+        await _pumpScreen(tester, locale, 'kelly');
+        await _fillKelly(tester);
+
+        Finder label(String k, String n) => find.descendant(
+              of: find.byKey(CalculatorScreen.rowKey(8)),
+              matching: find.text(s.msg(Msg('kelly.streak_label', [k, n]))),
+            );
+        expect(label('5', '100'), findsOneWidget);
+        expect(find.text(s.calcText('kelly.out.streak')), findsNothing);
+
+        await _type(tester, 'streak', '3');
+        await _type(tester, 'n', '50');
+        expect(label('3', '50'), findsOneWidget);
+        expect(label('5', '100'), findsNothing);
+        expect(_inRow(8, '99'), findsOneWidget);
+
+        // Blank means 5 and 100 again (Python `int(streak or 5)`).
+        await _type(tester, 'streak', '');
+        await _type(tester, 'n', '');
+        expect(label('5', '100'), findsOneWidget);
+        expect(_inRow(8, '92'), findsOneWidget);
+
+        // The label goes back to the fallback when the result goes.
+        await _type(tester, 'wr', '');
+        expect(find.text(s.calcText('kelly.out.streak')), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('no edge: the words, neg tones and the verdict',
+          (tester) async {
+        await _pumpScreen(tester, locale, 'kelly');
+        await _type(tester, 'wr', '30');
+        await _type(tester, 'aw', '1');
+        await _type(tester, 'al', '1');
+        final c = _colors(tester);
+
+        final none = s.msg(const Msg('kelly.cell_no_edge'));
+        expect(_hero(none), findsOneWidget);
+        expect(_color(tester, _hero(none)), c.neg);
+        expect(_inRow(6, none), findsOneWidget);
+        expect(_inRow(7, none), findsOneWidget);
+        expect(_color(tester, _inRow(2, '${minusSign}0')), c.neg);
+        expect(_color(tester, _inRow(3, '0')), c.neg);
+        final verdict = s.msg(const Msg('kelly.no_edge_verdict'));
+        expect(_color(tester, find.text(verdict)), c.neg);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('blanking a required field shows the Enter notice again',
+          (tester) async {
+        await _pumpScreen(tester, locale, 'kelly');
+        await _fillKelly(tester);
+        await _type(tester, 'aw', '');
+        expect(_notice(tester),
+            s.msg(Msg('page.enter', [s.calcText('kelly.in.aw')])));
+        expect(_hero(emptyDash), findsOneWidget);
+      });
+
+      testWidgets('validation messages of the core', (tester) async {
+        await _pumpScreen(tester, locale, 'kelly');
+        await _fillKelly(tester);
+        await _type(tester, 'wr', '100');
+        expect(_notice(tester), s.msg(const Msg('kelly.wr')));
+        expect(_hero(emptyDash), findsOneWidget);
+        await _type(tester, 'wr', '45');
+        await _type(tester, 'aw', '0');
+        expect(_notice(tester), s.msg(const Msg('kelly.avg')));
+        await _type(tester, 'aw', '2');
+        await _type(tester, 'streak', '51');
+        expect(_notice(tester), s.msg(const Msg('kelly.range')));
+        await _type(tester, 'streak', '5');
+        await _type(tester, 'n', '5001');
+        expect(_notice(tester), s.msg(const Msg('kelly.range')));
+        await _type(tester, 'n', '100');
+        expect(_notice(tester), isNull);
+        expect(_hero('17.5%'), findsOneWidget);
+      });
+
+      testWidgets('Clear restores 5 and 100', (tester) async {
+        await _pumpScreen(tester, locale, 'kelly');
+        await _fillKelly(tester);
+        await _type(tester, 'streak', '7');
+        await _type(tester, 'n', '250');
+
+        await tester.tap(find.byKey(CalculatorScreen.clearKey));
+        await tester.pump();
+
+        expect(_text(tester, 'wr'), '');
+        expect(_text(tester, 'streak'), '5');
+        expect(_text(tester, 'n'), '100');
+        expect(_hero(emptyDash), findsOneWidget);
+      });
+
+      testWidgets('Copy results uses the streak label and the core text',
+          (tester) async {
+        final copied = _captureClipboard(tester);
+        await _pumpScreen(tester, locale, 'kelly');
+        await _fillKelly(tester);
+
+        await tester.tap(find.byKey(CalculatorScreen.copyKey));
+        await tester.pump();
+
+        final streak = s.msg(const Msg('kelly.streak_label', ['5', '100']));
+        expect(copied, [
+          [
+            s.calcTitle('kelly'),
+            '${s.calcText('kelly.in.wr')} (%): 45',
+            '${s.calcText('kelly.in.aw')}: 2',
+            '${s.calcText('kelly.in.al')}: 1',
+            '${s.calcText('kelly.in.streak')}: 5',
+            '${s.calcText('kelly.in.n')}: 100',
+            '--',
+            '${s.calcText('kelly.out.rr')}: 1 : 2.00',
+            '${s.calcText('kelly.out.exp')}: +0.35',
+            '${s.calcText('kelly.out.expr')}: +0.35R',
+            '${s.calcText('kelly.out.pf')}: 1.64',
+            '${s.calcText('kelly.out.be')}: 33.3%',
+            '${s.calcText('kelly.out.kelly')}: 17.5%',
+            '${s.calcText('kelly.out.half')}: 8.8%',
+            '${s.calcText('kelly.out.quarter')}: 4.4%',
+            '$streak: 92.0%',
+            '${s.calcText('kelly.out.longest')}: ~ 6.4 trades',
+          ].join('\n'),
+        ]);
+        await tester.pump(Metrics.copiedMark + const Duration(milliseconds: 1));
+      });
+    });
+
+    group('fib screen ($tag)', () {
+      // Heads of the twelve levels, 100 to 200, Up move and Down move.
+      const up = [
+        '200', '176', '161', '150', '138', '129', //
+        '121', '100', '227', '261', '300', '361',
+      ];
+
+      testWidgets('starts with Up move, an Enter notice and twelve dashes',
+          (tester) async {
+        await _pumpScreen(tester, locale, 'fib');
+
+        expect(find.text(s.calcTitle('fib')), findsOneWidget);
+        expect(find.text(s.calcSubtitle('fib')), findsOneWidget);
+        // Current price is the only optional field.
+        expect(find.text(s.optionalHint), findsOneWidget);
+        expect(_text(tester, 'cur'), '');
+        final missing = [
+          for (final k in ['fib.in.high', 'fib.in.low']) s.calcText(k),
+        ].join(s.listSeparator);
+        expect(_notice(tester), s.msg(Msg('page.enter', [missing])));
+        // No hero: all twelve levels are rows, each with its caption.
+        expect(find.byKey(CalculatorScreen.heroKey), findsNothing);
+        for (var i = 0; i < 12; i++) {
+          expect(_inRow(i, emptyDash), findsOneWidget, reason: 'row $i');
+          expect(
+            find.descendant(
+              of: find.byKey(CalculatorScreen.rowKey(i)),
+              matching: find.text(s.calcText('fib.out.$i')),
+            ),
+            findsOneWidget,
+            reason: 'label $i',
+          );
+        }
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('valid: levels in core order, no colour on the rows',
+          (tester) async {
+        await _pumpScreen(tester, locale, 'fib');
+        await _fillFib(tester);
+        final c = _colors(tester);
+
+        expect(_notice(tester), isNull);
+        expect(find.byKey(CalculatorScreen.heroKey), findsNothing);
+        for (var i = 0; i < 12; i++) {
+          expect(_inRow(i, up[i]), findsOneWidget, reason: 'row $i');
+          // OTE (warn) and EXT (acc) rows keep the plain text colour: the
+          // core tones them by their caption, a constant.
+          expect(_color(tester, _inRow(i, up[i])), c.text, reason: 'row $i');
+        }
+        // No current price: no verdict.
+        expect(find.text(s.msg(const Msg('fib.outside'))), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('Down move flips the levels', (tester) async {
+        await _pumpScreen(tester, locale, 'fib');
+        await _fillFib(tester);
+
+        await tester.tap(find.text(s.calcText('choice.down')));
+        await tester.pump();
+
+        // 100, 123.6, ... 200, then the extensions below the low.
+        const down = [
+          '100', '123', '138', '150', '161', '170', //
+          '178', '200', '72', '38', '0',
+        ];
+        for (var i = 0; i < down.length; i++) {
+          expect(_inRow(i, down[i]), findsOneWidget, reason: 'row $i');
+        }
+        expect(_inRow(11, '${minusSign}61'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('verdict: inside OTE, a plain level, outside the swing',
+          (tester) async {
+        await _pumpScreen(tester, locale, 'fib');
+        await _fillFib(tester);
+        final c = _colors(tester);
+
+        await _type(tester, 'cur', '130');
+        final ote = s.msg(const Msg('fib.at_ote', ['0.700']));
+        expect(_color(tester, find.text(ote)), c.warn);
+
+        await _type(tester, 'cur', '170');
+        final plain = s.msg(const Msg('fib.at', ['0.300']));
+        expect(_color(tester, find.text(plain)), c.text);
+
+        await _type(tester, 'cur', '250');
+        final outside = s.msg(const Msg('fib.outside'));
+        expect(find.text(outside), findsOneWidget);
+
+        await _type(tester, 'cur', '');
+        expect(find.text(outside), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('validation: high must be above low', (tester) async {
+        await _pumpScreen(tester, locale, 'fib');
+        await _fillFib(tester);
+        await _type(tester, 'high', '100');
+        expect(_notice(tester), s.msg(const Msg('fib.high_low')));
+        for (var i = 0; i < 12; i++) {
+          expect(_inRow(i, emptyDash), findsOneWidget, reason: 'row $i');
+        }
+        await _type(tester, 'high', '');
+        expect(_notice(tester),
+            s.msg(Msg('page.enter', [s.calcText('fib.in.high')])));
+      });
+
+      testWidgets('Clear restores Up move and empties the inputs',
+          (tester) async {
+        await _pumpScreen(tester, locale, 'fib');
+        await _fillFib(tester);
+        await tester.tap(find.text(s.calcText('choice.down')));
+        await tester.pump();
+        expect(_inRow(0, '100'), findsOneWidget);
+
+        await tester.tap(find.byKey(CalculatorScreen.clearKey));
+        await tester.pump();
+
+        expect(_text(tester, 'high'), '');
+        expect(_inRow(0, emptyDash), findsOneWidget);
+        await _fillFib(tester);
+        expect(_inRow(0, '200'), findsOneWidget);
+      });
+
+      testWidgets('Copy results names every level with its caption',
+          (tester) async {
+        final copied = _captureClipboard(tester);
+        await _pumpScreen(tester, locale, 'fib');
+        await _fillFib(tester);
+        await _type(tester, 'cur', '130');
+
+        await tester.tap(find.byKey(CalculatorScreen.copyKey));
+        await tester.pump();
+
+        const values = [
+          '200', '176.4', '161.8', '150', '138.2', '129.5', //
+          '121.4', '100', '227.2', '261.8', '300', '361.8',
+        ];
+        expect(copied, [
+          [
+            s.calcTitle('fib'),
+            '${s.calcText('field.side')}: ${s.calcText('choice.up')}',
+            '${s.calcText('fib.in.high')}: 200',
+            '${s.calcText('fib.in.low')}: 100',
+            '${s.calcText('fib.in.cur')}: 130',
+            '--',
+            for (var i = 0; i < 12; i++)
+              '${s.calcText('fib.out.$i')}: ${values[i]}',
+          ].join('\n'),
+        ]);
+        await tester.pump(Metrics.copiedMark + const Duration(milliseconds: 1));
+      });
+    });
+
+    group('pivot screen ($tag)', () {
+      Finder method(String key) => find.descendant(
+            of: find.byKey(CalculatorScreen.inputKey('method')),
+            matching: find.text(s.calcText(key)),
+          );
+
+      testWidgets('starts with Classic, an Enter notice and dashes',
+          (tester) async {
+        await _pumpScreen(tester, locale, 'pivot');
+
+        expect(find.text(s.calcTitle('pivot')), findsOneWidget);
+        expect(find.text(s.calcSubtitle('pivot')), findsOneWidget);
+        expect(find.text(s.optionalHint), findsNothing);
+        for (final k in [
+          'pivot.method.classic',
+          'pivot.method.fibonacci',
+          'pivot.method.camarilla',
+          'pivot.method.woodie',
+        ]) {
+          expect(method(k), findsOneWidget, reason: k);
+        }
+        final missing = [
+          for (final k in ['pivot.in.high', 'pivot.in.low', 'pivot.in.close'])
+            s.calcText(k),
+        ].join(s.listSeparator);
+        expect(_notice(tester), s.msg(Msg('page.enter', [missing])));
+        expect(_heroLabel(s.calcText('pivot.out.pp')), findsOneWidget);
+        expect(_hero(emptyDash), findsOneWidget);
+        for (final i in [0, 1, 2, 3, 4, 5, 7]) {
+          expect(_inRow(i, emptyDash), findsOneWidget, reason: 'row $i');
+        }
+        expect(find.byKey(CalculatorScreen.rowKey(6)), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('Classic: PP is the hero, the rows keep the text colour',
+          (tester) async {
+        await _pumpScreen(tester, locale, 'pivot');
+        await _fillPivot(tester);
+        final c = _colors(tester);
+
+        expect(_notice(tester), isNull);
+        expect(_hero('101.3333'), findsOneWidget);
+        expect(_color(tester, _hero('101.3333')), c.accent);
+        // Core order: R3, S3, R2, S2, R1, S1, (PP), Range. R rows are pos
+        // and S rows neg in the core; neutral on screen.
+        const heads = {
+          0: '132',
+          1: '72',
+          2: '121',
+          3: '81',
+          4: '112',
+          5: '92',
+          7: '20',
+        };
+        heads.forEach((i, head) {
+          expect(_inRow(i, head), findsOneWidget, reason: 'row $i');
+          expect(_color(tester, _inRow(i, head)), c.text, reason: 'row $i');
+        });
+        // There is no verdict.
+        expect(find.byType(VerdictLine), findsOneWidget);
+        expect(
+            tester.widget<VerdictLine>(find.byType(VerdictLine)).text, isNull);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('each method goes to the core by its English name',
+          (tester) async {
+        await _pumpScreen(tester, locale, 'pivot');
+        await _fillPivot(tester);
+
+        await tester.tap(method('pivot.method.fibonacci'));
+        await tester.pump();
+        expect(_hero('101.3333'), findsOneWidget);
+        expect(_inRow(0, '121'), findsOneWidget);
+        expect(_inRow(2, '113'), findsOneWidget);
+        expect(_inRow(4, '108'), findsOneWidget);
+
+        await tester.tap(method('pivot.method.camarilla'));
+        await tester.pump();
+        expect(_inRow(0, '109'), findsOneWidget);
+        expect(_inRow(1, '98'), findsOneWidget);
+        expect(_inRow(2, '107'), findsOneWidget);
+
+        await tester.tap(method('pivot.method.woodie'));
+        await tester.pump();
+        expect(_hero('102'), findsOneWidget);
+        expect(_inRow(0, '134'), findsOneWidget);
+        expect(_inRow(1, '74'), findsOneWidget);
+
+        await tester.tap(method('pivot.method.classic'));
+        await tester.pump();
+        expect(_hero('101.3333'), findsOneWidget);
+        expect(_inRow(0, '132'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('validation: high must be above low', (tester) async {
+        await _pumpScreen(tester, locale, 'pivot');
+        await _fillPivot(tester);
+        await _type(tester, 'high', '90');
+        await _type(tester, 'low', '110');
+        expect(_notice(tester), s.msg(const Msg('pivot.high_low')));
+        expect(_hero(emptyDash), findsOneWidget);
+        await _type(tester, 'close', '');
+        expect(_notice(tester),
+            s.msg(Msg('page.enter', [s.calcText('pivot.in.close')])));
+      });
+
+      testWidgets('Clear restores Classic', (tester) async {
+        await _pumpScreen(tester, locale, 'pivot');
+        await _fillPivot(tester);
+        await tester.tap(method('pivot.method.woodie'));
+        await tester.pump();
+        expect(_hero('102'), findsOneWidget);
+
+        await tester.tap(find.byKey(CalculatorScreen.clearKey));
+        await tester.pump();
+        await _fillPivot(tester);
+        expect(_hero('101.3333'), findsOneWidget);
+      });
+
+      testWidgets('Copy results names the method and every level',
+          (tester) async {
+        final copied = _captureClipboard(tester);
+        await _pumpScreen(tester, locale, 'pivot');
+        await _fillPivot(tester);
+        await tester.tap(method('pivot.method.woodie'));
+        await tester.pump();
+
+        await tester.tap(find.byKey(CalculatorScreen.copyKey));
+        await tester.pump();
+
+        expect(copied, [
+          [
+            s.calcTitle('pivot'),
+            '${s.calcText('pivot.in.method')}: '
+                '${s.calcText('pivot.method.woodie')}',
+            '${s.calcText('pivot.in.high')}: 110',
+            '${s.calcText('pivot.in.low')}: 90',
+            '${s.calcText('pivot.in.close')}: 104',
+            '--',
+            '${s.calcText('pivot.out.r3')}: 134',
+            '${s.calcText('pivot.out.s3')}: 74',
+            '${s.calcText('pivot.out.r2')}: 122',
+            '${s.calcText('pivot.out.s2')}: 82',
+            '${s.calcText('pivot.out.r1')}: 114',
+            '${s.calcText('pivot.out.s1')}: 94',
+            '${s.calcText('pivot.out.pp')}: 102',
+            '${s.calcText('pivot.out.range')}: 20',
+          ].join('\n'),
+        ]);
+        await tester.pump(Metrics.copiedMark + const Duration(milliseconds: 1));
+      });
+    });
+
     group('new screens: no overflow ($tag)', () {
       for (final id in _fills.keys) {
         for (final width in [360.0, 840.0, 1280.0]) {
@@ -1438,13 +1970,33 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('a calculator without a screen yet keeps the placeholder',
+    testWidgets('every calculator of the index opens its screen',
         (tester) async {
       await pumpApp(tester, const Locale('en'), 1280);
-      await tester.tap(find.byKey(const ValueKey('index-row-kelly')));
-      await tester.pumpAndSettle();
-      expect(find.byType(CalculatorScreen), findsNothing);
+      for (final id in calculatorIds) {
+        await tester.tap(find.byKey(ValueKey('index-row-$id')));
+        await tester.pumpAndSettle();
+        expect(find.byType(CalculatorScreen), findsOneWidget, reason: id);
+        expect(find.byType(CalculatorPlaceholder), findsNothing, reason: id);
+        expect(tester.takeException(), isNull, reason: id);
+      }
+    });
+
+    testWidgets('the placeholder is still there for an id without a spec',
+        (tester) async {
+      _size(tester, 1280);
+      await tester.pumpWidget(
+        ProviderScope(
+          child: _app(
+            const Locale('en'),
+            const Scaffold(
+              body: CalculatorPlaceholder(s: S(Locale('en')), id: 'mc'),
+            ),
+          ),
+        ),
+      );
       expect(find.byType(CalculatorPlaceholder), findsOneWidget);
+      expect(find.byType(CalculatorScreen), findsNothing);
     });
 
     for (final locale in _locales) {

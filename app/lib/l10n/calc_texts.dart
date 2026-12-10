@@ -20,6 +20,8 @@ const Map<String, String> calcTextsEn = {
   // ---- shared
   'choice.long': 'Long',
   'choice.short': 'Short',
+  'choice.up': 'Up move',
+  'choice.down': 'Down move',
   'field.side': 'Side',
 
   // ---- quick
@@ -175,12 +177,74 @@ const Map<String, String> calcTextsEn = {
   'dd.out.gain': 'Gain needed',
   'dd.out.amount': 'Amount to recover',
   'dd.out.multiple': 'Multiplier needed',
+
+  // ---- kelly
+  'kelly.sub':
+      'Is your system worth trading, and how much should you risk? Use R or \$, but stay consistent.',
+  'kelly.in.wr': 'Win rate',
+  'kelly.in.aw': 'Average win',
+  'kelly.in.al': 'Average loss',
+  'kelly.in.streak': 'Losing streak length',
+  'kelly.in.n': 'Number of trades',
+  'kelly.out.rr': 'Reward : Risk',
+  'kelly.out.exp': 'Expectancy / trade',
+  'kelly.out.expr': 'Expectancy (R)',
+  'kelly.out.pf': 'Profit factor',
+  'kelly.out.be': 'Break-even win rate',
+  'kelly.out.kelly': 'Kelly stake',
+  'kelly.out.half': 'Half Kelly',
+  'kelly.out.quarter': 'Quarter Kelly',
+  // Fallback of the streak row; with a result the core's label replaces it
+  // (`kelly.streak_label`, e.g. `5 losses in a row (within 100 trades)`).
+  'kelly.out.streak': 'Losing streak odds',
+  'kelly.out.longest': 'Typical worst streak',
+
+  // ---- fib (row labels: the ratio captions of the core's `fibLevels`)
+  'fib.sub':
+      'Retracements and extensions. OTE is the optimal trade entry zone.',
+  'fib.in.high': 'Swing high',
+  'fib.in.low': 'Swing low',
+  'fib.in.cur': 'Current price',
+  'fib.out.0': '0.0',
+  'fib.out.1': '0.236',
+  'fib.out.2': '0.382',
+  'fib.out.3': '0.5 - EQ',
+  'fib.out.4': '0.618 - OTE',
+  'fib.out.5': '0.705 - OTE',
+  'fib.out.6': '0.786 - OTE',
+  'fib.out.7': '1.0',
+  'fib.out.8': '1.272 - EXT',
+  'fib.out.9': '1.618 - EXT',
+  'fib.out.10': '2.0 - EXT',
+  'fib.out.11': '2.618 - EXT',
+
+  // ---- pivot
+  'pivot.sub':
+      "Support and resistance from the previous session's high, low and close.",
+  'pivot.in.method': 'Method',
+  'pivot.method.classic': 'Classic',
+  'pivot.method.fibonacci': 'Fibonacci',
+  'pivot.method.camarilla': 'Camarilla',
+  'pivot.method.woodie': 'Woodie',
+  'pivot.in.high': 'Previous high',
+  'pivot.in.low': 'Previous low',
+  'pivot.in.close': 'Previous close',
+  'pivot.out.r3': 'R3',
+  'pivot.out.s3': 'S3',
+  'pivot.out.r2': 'R2',
+  'pivot.out.s2': 'S2',
+  'pivot.out.r1': 'R1',
+  'pivot.out.s1': 'S1',
+  'pivot.out.pp': 'Pivot (PP)',
+  'pivot.out.range': 'Range',
 };
 
 const Map<String, String> calcTextsFa = {
   // ---- shared
   'choice.long': 'لانگ',
   'choice.short': 'شورت',
+  'choice.up': 'حرکت صعودی',
+  'choice.down': 'حرکت نزولی',
   'field.side': 'سمت',
 
   // ---- quick
@@ -337,4 +401,64 @@ const Map<String, String> calcTextsFa = {
   'dd.out.gain': 'سود لازم',
   'dd.out.amount': 'مبلغ لازم برای جبران',
   'dd.out.multiple': 'ضریب لازم',
+
+  // ---- kelly
+  'kelly.sub':
+      'آیا سیستم ارزش معامله دارد و چه مقدار باید ریسک کرد؟ از R یا \$ استفاده کنید و در همان واحد بمانید.',
+  'kelly.in.wr': 'نرخ برد',
+  'kelly.in.aw': 'میانگین سود',
+  'kelly.in.al': 'میانگین زیان',
+  'kelly.in.streak': 'طول رشته‌ی ضرر',
+  'kelly.in.n': 'تعداد معاملات',
+  'kelly.out.rr': 'ریوارد : ریسک',
+  'kelly.out.exp': 'امید ریاضی در هر معامله',
+  'kelly.out.expr': 'امید ریاضی (R)',
+  'kelly.out.pf': 'پروفیت فاکتور',
+  'kelly.out.be': 'نرخ برد سربه‌سر',
+  'kelly.out.kelly': 'سهم کلی',
+  'kelly.out.half': 'نصف کلی',
+  'kelly.out.quarter': 'یک‌چهارم کلی',
+  // Fallback of the streak row; with a result the core's label replaces it
+  // (`kelly.streak_label` in messages_fa).
+  'kelly.out.streak': 'احتمال رشته‌ی ضرر',
+  'kelly.out.longest': 'بدترین رشته‌ی معمول',
+
+  // ---- fib (row labels: the ratio captions of the core's `fibLevels`;
+  // Latin-only captions and the numbers are isolated with LRI / PDI so the
+  // order reads the same as in English)
+  'fib.sub': 'بازگشت‌ها و اکستنشن‌ها. OTE ناحیه‌ی ورود بهینه است.',
+  'fib.in.high': 'سقف نوسان',
+  'fib.in.low': 'کف نوسان',
+  'fib.in.cur': 'قیمت فعلی',
+  'fib.out.0': '0.0',
+  'fib.out.1': '0.236',
+  'fib.out.2': '0.382',
+  'fib.out.3': '\u20660.5\u2069 - تعادل',
+  'fib.out.4': '\u20660.618 - OTE\u2069',
+  'fib.out.5': '\u20660.705 - OTE\u2069',
+  'fib.out.6': '\u20660.786 - OTE\u2069',
+  'fib.out.7': '1.0',
+  'fib.out.8': '\u20661.272\u2069 - اکستنشن',
+  'fib.out.9': '\u20661.618\u2069 - اکستنشن',
+  'fib.out.10': '\u20662.0\u2069 - اکستنشن',
+  'fib.out.11': '\u20662.618\u2069 - اکستنشن',
+
+  // ---- pivot
+  'pivot.sub': 'سطوح حمایت و مقاومت از سقف، کف و قیمت پایانی جلسه‌ی قبل.',
+  'pivot.in.method': 'روش',
+  'pivot.method.classic': 'کلاسیک',
+  'pivot.method.fibonacci': 'فیبوناچی',
+  'pivot.method.camarilla': 'کاماریلا',
+  'pivot.method.woodie': 'وودی',
+  'pivot.in.high': 'سقف قبلی',
+  'pivot.in.low': 'کف قبلی',
+  'pivot.in.close': 'قیمت پایانی قبلی',
+  'pivot.out.r3': 'R3',
+  'pivot.out.s3': 'S3',
+  'pivot.out.r2': 'R2',
+  'pivot.out.s2': 'S2',
+  'pivot.out.r1': 'R1',
+  'pivot.out.s1': 'S1',
+  'pivot.out.pp': 'پیوت (PP)',
+  'pivot.out.range': 'دامنه‌ی نوسان',
 };

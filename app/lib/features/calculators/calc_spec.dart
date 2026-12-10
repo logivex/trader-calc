@@ -77,7 +77,7 @@ class CalcSpec {
     required this.inputs,
     required this.requiredKeys,
     required this.outputs,
-    required this.hero,
+    this.hero,
     this.emphasis = const [],
   });
 
@@ -92,8 +92,9 @@ class CalcSpec {
   /// Text key of the label of each core cell, in core order.
   final List<String> outputs;
 
-  /// Index of the cell shown as the hero figure (docs/DESIGN.md section 4.5).
-  final int hero;
+  /// Index of the cell shown as the hero figure (docs/DESIGN.md section 4.5);
+  /// null when the screen has none (fib: its levels are the main figure).
+  final int? hero;
 
   /// Indexes of the rows that may use their tone colour (docs/DESIGN.md C2).
   /// The hero has its own rule and is not in the list.
@@ -430,6 +431,107 @@ const CalcSpec ddSpec = CalcSpec(
   hero: 1,
 );
 
+/// Edge and Kelly. Emphasis: Expectancy (R) (2, its tone follows the sign of
+/// the edge) and Profit factor (3, pos above 1, else neg). Kelly stake is the
+/// hero. Left neutral: Expectancy / trade (same tone as Expectancy (R)),
+/// Reward : Risk and Break-even win rate and Losing streak odds (constant
+/// tones), Half and Quarter Kelly (same state as the hero). The label of the
+/// streak row (8) comes from the core once there is a result. Losing streak
+/// length and Number of trades fall back to 5 and 100 when blank, so both are
+/// marked optional.
+const CalcSpec kellySpec = CalcSpec(
+  id: 'kelly',
+  inputs: [
+    NumberInput('wr', 'kelly.in.wr', unit: '%'),
+    NumberInput('aw', 'kelly.in.aw'),
+    NumberInput('al', 'kelly.in.al'),
+    NumberInput('streak', 'kelly.in.streak', defaultText: '5', optional: true),
+    NumberInput('n', 'kelly.in.n', defaultText: '100', optional: true),
+  ],
+  requiredKeys: ['wr', 'aw', 'al'],
+  outputs: [
+    'kelly.out.rr',
+    'kelly.out.exp',
+    'kelly.out.expr',
+    'kelly.out.pf',
+    'kelly.out.be',
+    'kelly.out.kelly',
+    'kelly.out.half',
+    'kelly.out.quarter',
+    'kelly.out.streak',
+    'kelly.out.longest',
+  ],
+  hero: 5,
+  emphasis: [2, 3],
+);
+
+const List<ChoiceOption> _moveOptions = [
+  ChoiceOption('Up move', 'choice.up'),
+  ChoiceOption('Down move', 'choice.down'),
+];
+
+/// Fibonacci levels. No hero and no emphasis: the twelve rows are the main
+/// figure, in the core's order, and the core tones each row by its label
+/// (OTE warn, EXT acc), a constant per row; the verdict (price at a level, in
+/// or out of the OTE zone) carries the judgement. The row labels are the
+/// ratio captions of the core's `fibLevels` (`fib.out.0` to `fib.out.11`).
+/// Current price is optional.
+const CalcSpec fibSpec = CalcSpec(
+  id: 'fib',
+  inputs: [
+    ChoiceInput('side', 'field.side', _moveOptions),
+    NumberInput('high', 'fib.in.high'),
+    NumberInput('low', 'fib.in.low'),
+    NumberInput('cur', 'fib.in.cur', optional: true),
+  ],
+  requiredKeys: ['high', 'low'],
+  outputs: [
+    'fib.out.0',
+    'fib.out.1',
+    'fib.out.2',
+    'fib.out.3',
+    'fib.out.4',
+    'fib.out.5',
+    'fib.out.6',
+    'fib.out.7',
+    'fib.out.8',
+    'fib.out.9',
+    'fib.out.10',
+    'fib.out.11',
+  ],
+);
+
+/// Pivot points. Pivot (PP) is the hero (6). No emphasis: R1 to R3 are always
+/// pos, S1 to S3 always neg and Range neu in the core (constants), so the
+/// rows stay neutral. The method goes to the core as its English name; any
+/// other value would be Camarilla there, so the screen only offers the four.
+const CalcSpec pivotSpec = CalcSpec(
+  id: 'pivot',
+  inputs: [
+    ChoiceInput('method', 'pivot.in.method', [
+      ChoiceOption('Classic', 'pivot.method.classic'),
+      ChoiceOption('Fibonacci', 'pivot.method.fibonacci'),
+      ChoiceOption('Camarilla', 'pivot.method.camarilla'),
+      ChoiceOption('Woodie', 'pivot.method.woodie'),
+    ]),
+    NumberInput('high', 'pivot.in.high'),
+    NumberInput('low', 'pivot.in.low'),
+    NumberInput('close', 'pivot.in.close'),
+  ],
+  requiredKeys: ['high', 'low', 'close'],
+  outputs: [
+    'pivot.out.r3',
+    'pivot.out.s3',
+    'pivot.out.r2',
+    'pivot.out.s2',
+    'pivot.out.r1',
+    'pivot.out.s1',
+    'pivot.out.pp',
+    'pivot.out.range',
+  ],
+  hero: 6,
+);
+
 /// Calculators that have a screen, by core id. Add each spec here as its
 /// phase lands; ids without a spec keep the placeholder.
 const Map<String, CalcSpec> calcSpecs = {
@@ -443,4 +545,7 @@ const Map<String, CalcSpec> calcSpecs = {
   'fund': fundSpec,
   'comp': compSpec,
   'dd': ddSpec,
+  'kelly': kellySpec,
+  'fib': fibSpec,
+  'pivot': pivotSpec,
 };

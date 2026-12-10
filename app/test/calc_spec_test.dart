@@ -47,6 +47,20 @@ String? _textOf(Object? v) {
   return RegExp(r'^-?\d+(\.\d+)?$').hasMatch(text) ? text : null;
 }
 
+/// The options of the choice each screen sends to the core, by calculator.
+const Map<String, List<String>> _coreChoices = {
+  'quick': ['Long', 'Short'],
+  'pnl': ['Long', 'Short'],
+  'size': ['Long', 'Short'],
+  'rr': ['Long', 'Short'],
+  'scale': ['Long', 'Short'],
+  'dca': ['Long', 'Short'],
+  'liq': ['Long', 'Short'],
+  'fund': ['Long', 'Short'],
+  'fib': ['Up move', 'Down move'],
+  'pivot': ['Classic', 'Fibonacci', 'Camarilla', 'Woodie'],
+};
+
 void main() {
   group('specs', () {
     test('every spec is a calculator of the core and is registered by id', () {
@@ -61,7 +75,12 @@ void main() {
         'fund',
         'comp',
         'dd',
+        'kelly',
+        'fib',
+        'pivot',
       ]);
+      // Every calculator of the index has a screen now.
+      expect(calcSpecs.keys.toSet(), calculatorIds.toSet());
       for (final e in calcSpecs.entries) {
         expect(e.value.id, e.key);
         expect(calculatorIds, contains(e.key));
@@ -79,6 +98,10 @@ void main() {
       expect(fundSpec.hero, 2);
       expect(compSpec.hero, 0);
       expect(ddSpec.hero, 1);
+      expect(kellySpec.hero, 5);
+      // fib has no hero: its levels are the main figure.
+      expect(fibSpec.hero, isNull);
+      expect(pivotSpec.hero, 6);
     });
 
     test('emphasis lists', () {
@@ -95,6 +118,10 @@ void main() {
       expect(fundSpec.emphasis, [5]);
       expect(compSpec.emphasis, [1, 2]);
       expect(ddSpec.emphasis, isEmpty);
+      // Expectancy (R) and Profit factor; none (constant tones per row); none.
+      expect(kellySpec.emphasis, [2, 3]);
+      expect(fibSpec.emphasis, isEmpty);
+      expect(pivotSpec.emphasis, isEmpty);
     });
 
     test('keys are unique, required keys are numbers, indexes are in range',
@@ -109,10 +136,13 @@ void main() {
         for (final k in spec.requiredKeys) {
           expect(numbers, contains(k), reason: '${spec.id}.$k');
         }
-        expect(spec.hero, inInclusiveRange(0, spec.outputs.length - 1));
+        final hero = spec.hero;
+        if (hero != null) {
+          expect(hero, inInclusiveRange(0, spec.outputs.length - 1));
+        }
         for (final i in spec.emphasis) {
           expect(i, inInclusiveRange(0, spec.outputs.length - 1));
-          expect(i, isNot(spec.hero), reason: 'the hero has its own rule');
+          expect(i, isNot(hero), reason: 'the hero has its own rule');
         }
         expect(spec.emphasis.length, lessThanOrEqualTo(3), reason: spec.id);
         // Python order: the choice comes first, then the numbers.
@@ -120,7 +150,7 @@ void main() {
           expect(f.options, isNotEmpty, reason: spec.id);
           expect(f.defaultText, f.options.first.value);
           // The core reads the English strings.
-          expect([for (final o in f.options) o.value], ['Long', 'Short']);
+          expect([for (final o in f.options) o.value], _coreChoices[spec.id]);
         }
       }
     });
@@ -177,6 +207,15 @@ void main() {
       expect(number(fundSpec, 'rate').defaultText, '0.01');
       expect(number(fundSpec, 'hours').defaultText, '8');
       expect(number(fundSpec, 'days').defaultText, '7');
+      expect(kellySpec.requiredKeys, ['wr', 'aw', 'al']);
+      expect(fibSpec.requiredKeys, ['high', 'low']);
+      expect(pivotSpec.requiredKeys, ['high', 'low', 'close']);
+      expect(number(kellySpec, 'streak').defaultText, '5');
+      expect(number(kellySpec, 'n').defaultText, '100');
+      expect(number(kellySpec, 'wr').unit, '%');
+      for (final k in ['aw', 'al', 'streak', 'n']) {
+        expect(number(kellySpec, k).unit, isEmpty, reason: k);
+      }
       expect(number(liqSpec, 'lev').unit, 'x');
       expect(number(liqSpec, 'mmr').unit, '%');
       expect(number(fundSpec, 'rate').unit, '%');
@@ -199,6 +238,10 @@ void main() {
         'fund.margin',
         'comp.add',
         'comp.target',
+        // Blank falls back to 5 and 100 in the core; blank current price.
+        'kelly.streak',
+        'kelly.n',
+        'fib.cur',
       });
     });
 
@@ -219,6 +262,9 @@ void main() {
         fundSpec,
         compSpec,
         ddSpec,
+        kellySpec,
+        fibSpec,
+        pivotSpec,
       ]) {
         expect(starts(spec), isEmpty, reason: spec.id);
       }
@@ -309,6 +355,23 @@ void main() {
     });
   });
 
+  group('initial texts: kelly, fib, pivot', () {
+    test('literal defaults; the first option of each choice', () {
+      const s = Settings(fee: 0.07, lev: 5, risk: 2, mmr: 1.25);
+      expect(kellySpec.initialTexts(s), {
+        'wr': '',
+        'aw': '',
+        'al': '',
+        'streak': '5',
+        'n': '100',
+      });
+      expect(fibSpec.initialTexts(s),
+          {'side': 'Up move', 'high': '', 'low': '', 'cur': ''});
+      expect(pivotSpec.initialTexts(s),
+          {'method': 'Classic', 'high': '', 'low': '', 'close': ''});
+    });
+  });
+
   group('texts (en and fa)', () {
     test('both tables have the same keys, all non-empty', () {
       expect(calcTextsFa.keys.toSet(), calcTextsEn.keys.toSet());
@@ -316,8 +379,46 @@ void main() {
         expect(calcTextsEn[k]!.trim(), isNotEmpty, reason: k);
         expect(calcTextsFa[k]!.trim(), isNotEmpty, reason: k);
         expect(_persian.hasMatch(calcTextsEn[k]!), isFalse, reason: k);
-        expect(_persian.hasMatch(calcTextsFa[k]!), isTrue, reason: k);
+        // A caption that is only Latin letters and numbers in English (the
+        // fib ratios, R1, S1) stays the same in Persian, apart from the
+        // LRI / PDI that keep its order; everything else has Persian text.
+        final plain = calcTextsFa[k]!.replaceAll(RegExp('[\u2066\u2069]'), '');
+        if (plain != calcTextsEn[k]) {
+          expect(_persian.hasMatch(calcTextsFa[k]!), isTrue, reason: k);
+        }
       }
+    });
+
+    test('fib row labels are the ratio captions of the core, in order', () {
+      expect(fibSpec.outputs.length, fibLevels.length);
+      for (var i = 0; i < fibLevels.length; i++) {
+        expect(fibSpec.outputs[i], 'fib.out.$i');
+        expect(calcTextsEn['fib.out.$i'], fibLevels[i].label, reason: '$i');
+        // The ratio stays in the Persian caption, numbers are LTR-isolated
+        // when a Persian word or Latin letters sit next to them.
+        final fa = calcTextsFa['fib.out.$i']!;
+        final ratio = fibLevels[i].label.split(' ').first;
+        expect(fa, contains(ratio), reason: '$i');
+        if (fibLevels[i].label.contains(' ')) {
+          expect(fa, startsWith('\u2066'), reason: '$i');
+          expect(fa, contains('\u2069'), reason: '$i');
+        }
+      }
+      // The word that drives the tone in the core is still in the caption.
+      for (final i in [4, 5, 6]) {
+        expect(calcTextsFa['fib.out.$i'], contains('OTE'));
+      }
+    });
+
+    test('kelly: the streak row has a fallback label and a dynamic one', () {
+      expect(_en.calcText('kelly.out.streak'), 'Losing streak odds');
+      expect(_fa.calcText('kelly.out.streak'), isNot('kelly.out.streak'));
+      // The core's label (`kelly.streak_label`) has both languages.
+      const label = Msg('kelly.streak_label', ['5', '100']);
+      expect(_en.msg(label), '5 losses in a row (within 100 trades)');
+      expect(_persian.hasMatch(_fa.msg(label)), isTrue);
+      expect(_fa.msg(label), contains('5'));
+      expect(_fa.msg(label), contains('100'));
     });
 
     test('every text key a spec uses exists, and every sub-title', () {

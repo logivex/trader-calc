@@ -215,21 +215,24 @@ class _CalculatorScreenState extends ConsumerState<CalculatorScreen> {
     ResultValue? valueAt(int i) => result != null && i < result.cells.length
         ? ResultValue.of(s, result.cells[i])
         : null;
+    final hero = _spec.hero;
     final rows = [
       for (var i = 0; i < _spec.outputs.length; i++)
-        if (i != _spec.hero) i,
+        if (i != hero) i,
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Notice(key: CalculatorScreen.noticeKey, text: _notice(s, evaluation)),
-        HeroFigure(
-          key: CalculatorScreen.heroKey,
-          label: _outputLabel(s, result, _spec.hero),
-          value: valueAt(_spec.hero),
-          compact: compact,
-        ),
-        const SizedBox(height: Gap.md),
+        if (hero != null) ...[
+          HeroFigure(
+            key: CalculatorScreen.heroKey,
+            label: _outputLabel(s, result, hero),
+            value: valueAt(hero),
+            compact: compact,
+          ),
+          const SizedBox(height: Gap.md),
+        ],
         DecimalColumn(
           values: [
             for (final i in rows)

@@ -30,7 +30,8 @@
 - [x] 27 calculator screen framework: quick and pnl
 - [x] 28 screens: size, rr, scale, dca
 - [x] 29 screens: liq, fund, comp, dd
-- [ ] 30+ app layer
+- [x] 30 screens: kelly, fib, pivot
+- [ ] 31+ app layer
 
 ## Notes for next phase
 
@@ -144,3 +145,8 @@
 - Phase 29: liqSpec, fundSpec, compSpec, ddSpec (+ calc_texts en/fa); hero 0/2/0/1, emphasis liq [], fund [5], comp [1, 2], dd []. kelly, fib and pivot still show the placeholder (shell and screen tests use kelly). Charts are still not built.
 - 'optional' marks: liq mmr (blank = Settings mmr), fund margin, comp deposit and target. Owner review: by DESIGN C1 the liq hero is always neg and the dd hero (Gain needed) always pos; native fa review of the new copy.
 - flutter analyze/test NOT run by the author (no Flutter here).
+- Phase 30: kellySpec, fibSpec, pivotSpec (+ en/fa in calc_texts.dart); all 13 index calculators now have a screen, only ids without a spec (mc) get the placeholder. Hero kelly 5 (Kelly stake), fib none, pivot 6 (PP); emphasis kelly [2, 3] (Expectancy (R), Profit factor), fib [] and pivot [] (constant tones per row; fib verdict carries OTE).
+- `CalcSpec.hero` is nullable: the screen skips HeroFigure for fib. Fib rows are `fib.out.0..11` = core `fibLevels` captions (a test pins en to the core); fa keeps OTE Latin, translates EQ/EXT and wraps numbers or Latin-only captions in LRI/PDI; calc_spec_test lets a fa text equal its en text when it is only Latin captions (ratios, R1/S1).
+- Kelly streak row: fallback label `kelly.out.streak`, with a result the core label (`kelly.streak_label`) via `S.resultLabel`; streak and n are marked optional (blank = 5 / 100 in the core). Shell and screen tests that tapped kelly for the placeholder now open its screen; the placeholder has a direct widget test with id mc.
+- Not built: fib price ladder and pivot chart (third column), the mc screen. Owner review: native fa for kelly.*, fib.*, pivot.*, choice.up/down; screenshots of the 4-option method choice at 360 px, the 12 fib rows and Persian fib captions.
+- flutter analyze/test NOT run by the author (no Flutter here); tests in calc_spec_test.dart and calculator_screen_test.dart (en and fa).
