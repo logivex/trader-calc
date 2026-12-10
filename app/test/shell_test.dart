@@ -222,12 +222,12 @@ void main() {
             (tester) async {
           await _pump(tester, locale, width);
 
-          await tester.tap(_row('liq'));
+          await tester.tap(_row('kelly'));
           await tester.pumpAndSettle();
 
           expect(find.byType(CalculatorsHome), findsNothing);
           expect(find.byType(CalculatorPlaceholder), findsOneWidget);
-          expect(find.text(s.calcTitle('liq')), findsOneWidget);
+          expect(find.text(s.calcTitle('kelly')), findsOneWidget);
           final back = find.byKey(CalculatorPlaceholder.backKey);
           expect(back, findsOneWidget);
           // The chevron mirrors with the direction: ‹ in LTR, › in RTL.
