@@ -50,7 +50,7 @@ String? _textOf(Object? v) {
 void main() {
   group('specs', () {
     test('every spec is a calculator of the core and is registered by id', () {
-      expect(calcSpecs.keys, ['quick', 'pnl']);
+      expect(calcSpecs.keys, ['quick', 'pnl', 'size', 'rr', 'scale', 'dca']);
       for (final e in calcSpecs.entries) {
         expect(e.value.id, e.key);
         expect(calculatorIds, contains(e.key));
@@ -60,11 +60,21 @@ void main() {
     test('hero indexes follow docs/DESIGN.md section 4', () {
       expect(quickSpec.hero, 0);
       expect(pnlSpec.hero, 5);
+      expect(sizeSpec.hero, 2);
+      expect(rrSpec.hero, 0);
+      expect(scaleSpec.hero, 5);
+      expect(dcaSpec.hero, 0);
     });
 
     test('emphasis lists', () {
       expect(quickSpec.emphasis, [1]);
       expect(pnlSpec.emphasis, [3, 6]);
+      // Liquidation check and Margin % of balance; Expectancy; Blended R;
+      // Unrealized P&L and P&L %.
+      expect(sizeSpec.emphasis, [5, 8]);
+      expect(rrSpec.emphasis, [4]);
+      expect(scaleSpec.emphasis, [6]);
+      expect(dcaSpec.emphasis, [4, 5]);
     });
 
     test('keys are unique, required keys are numbers, indexes are in range',
@@ -107,6 +117,71 @@ void main() {
       }
     });
 
+    test('inputs are the Python PAGES fields, in the golden `in` order', () {
+      final g = _golden('calculators.json');
+      for (final spec in calcSpecs.values) {
+        final first = (g[spec.id] as List).first as Map<String, dynamic>;
+        final keys = (first['in'] as Map<String, dynamic>).keys.toList();
+        expect([for (final f in spec.inputs) f.key], keys, reason: spec.id);
+      }
+    });
+
+    test('required keys, units, defaults and optional fields', () {
+      expect(sizeSpec.requiredKeys, ['bal', 'risk', 'entry', 'sl', 'lev']);
+      expect(rrSpec.requiredKeys, ['entry', 'sl', 'tp']);
+      expect(scaleSpec.requiredKeys, ['entry', 'sl', 'qty']);
+      expect(dcaSpec.requiredKeys, isEmpty);
+
+      NumberInput number(CalcSpec spec, String key) =>
+          spec.inputs.firstWhere((f) => f.key == key) as NumberInput;
+      expect(number(sizeSpec, 'risk').defaultText, '@risk');
+      expect(number(sizeSpec, 'lev').defaultText, '@lev');
+      expect(number(sizeSpec, 'fee').defaultText, '@fee');
+      expect(number(scaleSpec, 'fee').defaultText, '@fee');
+      expect(number(sizeSpec, 'lev').unit, 'x');
+      for (final k in ['risk', 'fee']) {
+        expect(number(sizeSpec, k).unit, '%');
+      }
+      expect(number(rrSpec, 'wr').unit, '%');
+      expect(number(rrSpec, 'risk').unit, isEmpty);
+      for (final i in [1, 2, 3, 4]) {
+        expect(number(scaleSpec, 't$i').unit, isEmpty);
+        expect(number(scaleSpec, 'c$i').unit, '%');
+      }
+      // Python `req`: the fields that may stay blank say 'optional'.
+      final optional = {
+        for (final spec in calcSpecs.values)
+          for (final f in spec.inputs)
+            if (f is NumberInput && f.optional) '${spec.id}.${f.key}',
+      };
+      expect(optional, {
+        'pnl.fee',
+        'size.fee',
+        'rr.wr',
+        'rr.risk',
+        'scale.fee',
+        'dca.cur',
+      });
+    });
+
+    test('repeated rows: one group per pair, the gap comes before the first',
+        () {
+      List<String> starts(CalcSpec spec) => [
+            for (final f in spec.inputs)
+              if (f.groupStart) f.key,
+          ];
+      expect(starts(scaleSpec), ['t1', 't2', 't3', 't4']);
+      expect(starts(dcaSpec), ['p1', 'p2', 'p3', 'p4', 'p5', 'cur']);
+      for (final spec in [quickSpec, pnlSpec, sizeSpec, rrSpec]) {
+        expect(starts(spec), isEmpty, reason: spec.id);
+      }
+      // The target and the close % of a row are neighbours in the list.
+      final keys = [for (final f in scaleSpec.inputs) f.key];
+      for (final i in [1, 2, 3, 4]) {
+        expect(keys.indexOf('c$i'), keys.indexOf('t$i') + 1);
+      }
+    });
+
     test('defaults: literal, blank, and @key like Python dflt', () {
       const s = Settings(fee: 0.05, lev: 10, risk: 1, mmr: 0.5);
       expect(resolveDefault('1', s), '1');
@@ -131,6 +206,40 @@ void main() {
       });
       expect(quickSpec.initialTexts(const Settings()),
           {'inv': '', 'pct': '', 'cur': ''});
+    });
+
+    test('initial texts: size, rr, scale and dca', () {
+      const s = Settings(fee: 0.07, lev: 5, risk: 2);
+      expect(sizeSpec.initialTexts(s), {
+        'side': 'Long',
+        'bal': '',
+        'risk': '2',
+        'entry': '',
+        'sl': '',
+        'lev': '5',
+        'fee': '0.07',
+      });
+      expect(rrSpec.initialTexts(s), {
+        'side': 'Long',
+        'entry': '',
+        'sl': '',
+        'tp': '',
+        'wr': '',
+        'risk': '',
+      });
+      expect(scaleSpec.initialTexts(s), {
+        'side': 'Long',
+        'entry': '',
+        'sl': '',
+        'qty': '',
+        'fee': '0.07',
+        for (final i in [1, 2, 3, 4]) ...{'t$i': '', 'c$i': ''},
+      });
+      expect(dcaSpec.initialTexts(s), {
+        'side': 'Long',
+        for (final i in [1, 2, 3, 4, 5]) ...{'p$i': '', 'q$i': ''},
+        'cur': '',
+      });
     });
   });
 
@@ -296,16 +405,19 @@ void main() {
   });
 
   group('golden through the spec path', () {
+    // quick, pnl, size and rr are in the first two files, scale and dca in
+    // the third.
     for (final file in [
       'calculators.json',
       'extra/calculators_extra.json',
+      'extra/calculators_extra_2.json',
     ]) {
-      test('quick and pnl in $file', () {
+      test('all screens in $file', () {
         final g = _golden(file);
         final settings = _settings(g['settings'] as Map<String, dynamic>);
         var run = 0;
         for (final spec in calcSpecs.values) {
-          for (final raw in g[spec.id] as List) {
+          for (final raw in (g[spec.id] as List?) ?? const []) {
             final c = raw as Map<String, dynamic>;
             final input = c['in'] as Map<String, dynamic>;
             final texts = <String, String>{};

@@ -196,8 +196,12 @@ class _CalculatorScreenState extends ConsumerState<CalculatorScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final f in _spec.inputs)
+        for (final f in _spec.inputs) ...[
+          // Repeated rows (targets, entries) come in groups of rows with one
+          // gap between them, so a long form reads as a few small tables.
+          if (f.groupStart) const SizedBox(height: Gap.md),
           _inputRow(s, f, texts, f.key == lastNumber),
+        ],
       ],
     );
   }
