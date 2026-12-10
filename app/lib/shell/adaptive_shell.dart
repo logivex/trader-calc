@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app.dart';
+import '../features/calculators/calc_spec.dart';
+import '../features/calculators/calculator_screen.dart';
 import '../features/calculators/calculators_home.dart';
 import '../features/calculators/index_column.dart';
 import '../features/settings/settings_screen.dart';
+import '../l10n/strings.dart';
 import '../theme/metrics.dart';
 import '../theme/tokens.dart';
 import 'bottom_nav.dart';
@@ -54,18 +57,13 @@ class AdaptiveShell extends ConsumerWidget {
           );
         } else if (sideIndex) {
           final id = open ?? calculatorOrder.first;
-          workspace = CalculatorPlaceholder(
-            key: ValueKey('calc-$id'),
-            s: s,
-            id: id,
-          );
+          workspace = _calculator(s, id);
         } else if (open == null) {
           workspace = const CalculatorsHome(key: ValueKey('index-page'));
         } else {
-          workspace = CalculatorPlaceholder(
-            key: ValueKey('calc-$open'),
-            s: s,
-            id: open,
+          workspace = _calculator(
+            s,
+            open,
             onBack: () =>
                 ref.read(openCalculatorProvider.notifier).state = null,
           );
@@ -123,3 +121,15 @@ class AdaptiveShell extends ConsumerWidget {
     );
   }
 }
+
+/// The screen of calculator [id]: the spec-driven screen when it has a spec,
+/// the placeholder for the calculators still to come.
+Widget _calculator(S s, String id, {VoidCallback? onBack}) =>
+    calcSpecs.containsKey(id)
+        ? CalculatorScreen(key: ValueKey('calc-$id'), id: id, onBack: onBack)
+        : CalculatorPlaceholder(
+            key: ValueKey('calc-$id'),
+            s: s,
+            id: id,
+            onBack: onBack,
+          );

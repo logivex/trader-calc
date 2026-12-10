@@ -113,6 +113,15 @@ class S {
   static const languageNameEn = 'English';
   static const languageNameFa = 'فارسی';
 
+  // Calculator screen (docs/DESIGN.md sections 6 and 12).
+  String get copyResults => _t('کپی نتایج', 'Copy results');
+  String get clearInputs => _t('پاک کردن', 'Clear');
+  String get copiedLabel => _t('کپی شد', 'Copied');
+  String get optionalHint => _t('اختیاری', 'optional');
+
+  /// Separator of the label list in `page.enter`.
+  String get listSeparator => _t('، ', ', ');
+
   String get notPorted => _t('هسته‌ی این ماشین‌حساب هنوز پورت نشده است.',
       'This calculator core is not ported yet.');
 

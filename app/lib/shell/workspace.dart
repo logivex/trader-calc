@@ -48,8 +48,46 @@ class SectionPlaceholder extends StatelessWidget {
   }
 }
 
-/// Placeholder for an open calculator until its screen exists: the title,
-/// and under 1100 px the text link back to the index.
+/// The text link back to the index (‹ Calculators; the chevron mirrors in
+/// RTL), shown by the stacked layouts above an open calculator.
+class BackToIndexLink extends StatelessWidget {
+  const BackToIndexLink({super.key, required this.s, required this.onBack});
+
+  static const backKey = ValueKey<String>('back-to-index');
+
+  final S s;
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = context.type;
+    // The chevron mirrors with the text direction (docs/DESIGN.md section 10).
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    return NavTarget(
+      key: backKey,
+      semanticLabel: NavSection.calculators.label(s),
+      selected: false,
+      onTap: onBack,
+      rule: NavRule.none,
+      shrinkWrap: true,
+      minHeight: Metrics.rowHeight(context),
+      builder: (context, _) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(rtl ? '\u203A' : '\u2039', style: type.caption),
+          const SizedBox(width: Gap.xs),
+          Text(
+            NavSection.calculators.label(s),
+            style: type.caption,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Placeholder for an open calculator that has no screen yet: the title,
+/// and under 1100 px the link back to the index.
 class CalculatorPlaceholder extends StatelessWidget {
   const CalculatorPlaceholder({
     super.key,
@@ -58,7 +96,7 @@ class CalculatorPlaceholder extends StatelessWidget {
     this.onBack,
   });
 
-  static const backKey = ValueKey<String>('back-to-index');
+  static const backKey = BackToIndexLink.backKey;
 
   final S s;
   final String id;
@@ -68,38 +106,16 @@ class CalculatorPlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final type = context.type;
-    // The chevron mirrors with the text direction (docs/DESIGN.md section 10).
-    final rtl = Directionality.of(context) == TextDirection.rtl;
     final back = onBack;
     return WorkspaceFrame(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (back != null) ...[
-            NavTarget(
-              key: backKey,
-              semanticLabel: NavSection.calculators.label(s),
-              selected: false,
-              onTap: back,
-              rule: NavRule.none,
-              shrinkWrap: true,
-              minHeight: Metrics.rowHeight(context),
-              builder: (context, _) => Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(rtl ? '\u203A' : '\u2039', style: type.caption),
-                  const SizedBox(width: Gap.xs),
-                  Text(
-                    NavSection.calculators.label(s),
-                    style: type.caption,
-                  ),
-                ],
-              ),
-            ),
+            BackToIndexLink(s: s, onBack: back),
             const SizedBox(height: Gap.md),
           ],
-          Text(s.calcTitle(id), style: type.title),
+          Text(s.calcTitle(id), style: context.type.title),
         ],
       ),
     );
