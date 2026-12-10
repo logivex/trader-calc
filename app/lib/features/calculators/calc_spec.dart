@@ -15,13 +15,18 @@ class ChoiceOption {
 
 /// An input of the calculator, in screen order.
 sealed class CalcInput {
-  const CalcInput(this.key, this.labelKey);
+  const CalcInput(this.key, this.labelKey, {this.groupStart = false});
 
   /// Name in the map passed to the core (same as the golden `in` objects).
   final String key;
 
   /// Text key of the label (also its name in `Enter: ...` and in the copy).
   final String labelKey;
+
+  /// The row starts a new group of rows (scale-out targets, DCA entries): the
+  /// screen leaves one gap above it. Repeated rows keep their full label
+  /// (`Target 2`), so the copy and the Enter notice name them exactly.
+  final bool groupStart;
 
   /// Text the field starts with: Python `resolve(default)` for a number, the
   /// first option for a choice.
@@ -38,6 +43,7 @@ final class NumberInput extends CalcInput {
     this.unit = '',
     this.defaultText = '',
     this.optional = false,
+    super.groupStart,
   });
 
   /// Symbol for the unit slot (`%`, `x`); empty for none. Symbols are the same
@@ -177,9 +183,157 @@ const CalcSpec pnlSpec = CalcSpec(
   emphasis: [3, 6],
 );
 
+/// Position size. Emphasis: Margin % of balance (5, neg only above 100%) and
+/// Liquidation check (8, the Safe / Liq. before stop! word). Position size is
+/// the hero. Left neutral: Risk amount (always warn), Liquidation price
+/// (always neg) and Target at 2R (always pos) - the core tones them by
+/// constant.
+const CalcSpec sizeSpec = CalcSpec(
+  id: 'size',
+  inputs: [
+    ChoiceInput('side', 'field.side', _sideOptions),
+    NumberInput('bal', 'size.in.bal'),
+    NumberInput('risk', 'size.in.risk', unit: '%', defaultText: '@risk'),
+    NumberInput('entry', 'size.in.entry'),
+    NumberInput('sl', 'size.in.sl'),
+    NumberInput('lev', 'size.in.lev', unit: 'x', defaultText: '@lev'),
+    NumberInput(
+      'fee',
+      'size.in.fee',
+      unit: '%',
+      defaultText: '@fee',
+      optional: true,
+    ),
+  ],
+  requiredKeys: ['bal', 'risk', 'entry', 'sl', 'lev'],
+  outputs: [
+    'size.out.risk',
+    'size.out.dist',
+    'size.out.size',
+    'size.out.value',
+    'size.out.margin',
+    'size.out.mp',
+    'size.out.minlev',
+    'size.out.liq',
+    'size.out.check',
+    'size.out.tp2',
+  ],
+  hero: 2,
+  emphasis: [5, 8],
+);
+
+/// Risk / Reward. Emphasis: Expectancy (4, its tone follows the win rate).
+/// Risk : Reward is the hero. Left neutral: Risk, Reward and Break-even win
+/// rate (constant tones) and Potential gain (pos whenever it has a value).
+const CalcSpec rrSpec = CalcSpec(
+  id: 'rr',
+  inputs: [
+    ChoiceInput('side', 'field.side', _sideOptions),
+    NumberInput('entry', 'rr.in.entry'),
+    NumberInput('sl', 'rr.in.sl'),
+    NumberInput('tp', 'rr.in.tp'),
+    NumberInput('wr', 'rr.in.wr', unit: '%', optional: true),
+    NumberInput('risk', 'rr.in.risk', optional: true),
+  ],
+  requiredKeys: ['entry', 'sl', 'tp'],
+  outputs: [
+    'rr.out.rr',
+    'rr.out.risk',
+    'rr.out.reward',
+    'rr.out.be',
+    'rr.out.ev',
+    'rr.out.gain',
+  ],
+  hero: 0,
+  emphasis: [4],
+);
+
+/// Scale out. Emphasis: Blended R (6): its tone turns neg when fees eat the
+/// plan, and the verdict speaks in R. Net profit is the hero (it has the same
+/// tone). Left neutral: Risk at stop and Fees (constant tones) and Gross
+/// profit (every valid target is beyond the entry, so it is never negative).
+/// The four target / close % pairs are separate groups (see
+/// [CalcInput.groupStart]); a pair is left blank to skip it, so only the
+/// fee is marked optional.
+const CalcSpec scaleSpec = CalcSpec(
+  id: 'scale',
+  inputs: [
+    ChoiceInput('side', 'field.side', _sideOptions),
+    NumberInput('entry', 'scale.in.entry'),
+    NumberInput('sl', 'scale.in.sl'),
+    NumberInput('qty', 'scale.in.qty'),
+    NumberInput(
+      'fee',
+      'scale.in.fee',
+      unit: '%',
+      defaultText: '@fee',
+      optional: true,
+    ),
+    NumberInput('t1', 'scale.in.t1', groupStart: true),
+    NumberInput('c1', 'scale.in.c1', unit: '%'),
+    NumberInput('t2', 'scale.in.t2', groupStart: true),
+    NumberInput('c2', 'scale.in.c2', unit: '%'),
+    NumberInput('t3', 'scale.in.t3', groupStart: true),
+    NumberInput('c3', 'scale.in.c3', unit: '%'),
+    NumberInput('t4', 'scale.in.t4', groupStart: true),
+    NumberInput('c4', 'scale.in.c4', unit: '%'),
+  ],
+  requiredKeys: ['entry', 'sl', 'qty'],
+  outputs: [
+    'scale.out.risk',
+    'scale.out.avg',
+    'scale.out.closed',
+    'scale.out.gross',
+    'scale.out.fees',
+    'scale.out.net',
+    'scale.out.br',
+    'scale.out.left',
+  ],
+  hero: 5,
+  emphasis: [6],
+);
+
+/// Average entry (DCA). Emphasis: Unrealized P&L (4) and P&L % (5); both stay
+/// a dash until a current price is given. Average entry is the hero. Nothing
+/// is required: the core asks for at least one entry. The five price /
+/// quantity pairs and the current price are separate groups; the current
+/// price is the only field marked optional.
+const CalcSpec dcaSpec = CalcSpec(
+  id: 'dca',
+  inputs: [
+    ChoiceInput('side', 'field.side', _sideOptions),
+    NumberInput('p1', 'dca.in.p1', groupStart: true),
+    NumberInput('q1', 'dca.in.q1'),
+    NumberInput('p2', 'dca.in.p2', groupStart: true),
+    NumberInput('q2', 'dca.in.q2'),
+    NumberInput('p3', 'dca.in.p3', groupStart: true),
+    NumberInput('q3', 'dca.in.q3'),
+    NumberInput('p4', 'dca.in.p4', groupStart: true),
+    NumberInput('q4', 'dca.in.q4'),
+    NumberInput('p5', 'dca.in.p5', groupStart: true),
+    NumberInput('q5', 'dca.in.q5'),
+    NumberInput('cur', 'dca.in.cur', groupStart: true, optional: true),
+  ],
+  requiredKeys: [],
+  outputs: [
+    'dca.out.avg',
+    'dca.out.qty',
+    'dca.out.cost',
+    'dca.out.value',
+    'dca.out.pnl',
+    'dca.out.pct',
+  ],
+  hero: 0,
+  emphasis: [4, 5],
+);
+
 /// Calculators that have a screen, by core id. Add each spec here as its
 /// phase lands; ids without a spec keep the placeholder.
 const Map<String, CalcSpec> calcSpecs = {
   'quick': quickSpec,
   'pnl': pnlSpec,
+  'size': sizeSpec,
+  'rr': rrSpec,
+  'scale': scaleSpec,
+  'dca': dcaSpec,
 };

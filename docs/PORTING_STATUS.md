@@ -28,7 +28,8 @@
 - [x] 25 settings: calculator defaults (fee, lev, risk, mmr)
 - [x] 26 number display and result components
 - [x] 27 calculator screen framework: quick and pnl
-- [ ] 28+ app layer
+- [x] 28 screens: size, rr, scale, dca
+- [ ] 29+ app layer
 
 ## Notes for next phase
 
@@ -134,3 +135,8 @@
 - `evaluateCalc` is Python `_compute` (parse all, invalid, missing, run; raise -> CalcRaised). Invalid number: caption under the field only, no Notice. Inputs live in `calcInputsProvider(id)` for the session (not saved to disk); `@fee` style defaults retarget when Settings change, Clear restores them.
 - Emphasis: quick [1] (Return); pnl [3, 6] (Gross P&L, ROE). Rows exclude the hero. Copy results follows Python (title, `Label (unit): value` inputs, `--`, results), not DESIGN 4.6 tab format: owner decides. Third column (chart/ladder) and the loading state are not built; CalcLayout has two panes from 640.
 - flutter analyze/test NOT run by the author (no Flutter here); tests in calc_spec_test.dart (spec, l10n, golden through the spec path) and calculator_screen_test.dart; shell_test.dart now expects CalculatorScreen for quick/pnl.
+- Phase 28: sizeSpec, rrSpec, scaleSpec, dcaSpec (calc_spec.dart, `calcSpecs`) with texts in calc_texts.dart; hero 2/0/5/0, emphasis size [5, 8], rr [4], scale [6], dca [4, 5]. liq, fund, comp, dd, kelly and fib/pivot still show the placeholder.
+- Repeated rows: `groupStart: true` on a `NumberInput` puts one Gap.md above it (scale t1..t4, dca p1..p5 and cur); each row keeps its full label (`Target 2`, `Close 2` + %), so Copy results and Enter name them like Python.
+- 'optional' placeholder only where blank is fine (size/scale fee, rr win rate and risk amount, dca current price); target, close % and entry rows are not marked (blank rows are skipped, at least one is required, as quick's pct/cur). dca has no required key: the empty screen shows the core message dca.none, not page.enter.
+- Golden through the spec path now reads calculators.json, calculators_extra.json and calculators_extra_2.json (all six screens). Emphasis lists and the repeated-row layout need the owner's review on screenshots. Native fa review is needed for the new copy (sub-titles, labels).
+- flutter analyze/test NOT run by the author (no Flutter here); tests in calc_spec_test.dart and calculator_screen_test.dart (en and fa); shell_test.dart and the placeholder test now use liq.
