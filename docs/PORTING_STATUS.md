@@ -27,7 +27,8 @@
 - [x] 24 settings: persisted language and theme
 - [x] 25 settings: calculator defaults (fee, lev, risk, mmr)
 - [x] 26 number display and result components
-- [ ] 27+ app layer
+- [x] 27 calculator screen framework: quick and pnl
+- [ ] 28+ app layer
 
 ## Notes for next phase
 
@@ -129,3 +130,7 @@
 - Zero drops `+` and `-` on screen (copy keeps the core text). In fa the LRI/PDI isolate includes the template's sign and unit around `{n}`.
 - Open: Copy results differs (Python: title, inputs, `Label: value`, skips `-`; DESIGN 4.6: label TAB value). Literal numbers like `100%` in fa templates are not isolated; check on screen. Persian digits are not built.
 - flutter analyze/test NOT run by the author (no Flutter here); tests in test/result_components_test.dart.
+- Phase 27: add a calculator = a `CalcSpec` in features/calculators/calc_spec.dart (registered in `calcSpecs`) plus its texts in l10n/calc_texts.dart (en + fa, keys `<id>.sub`, `<id>.in.*`, `<id>.out.*`); the shell opens the spec-driven `CalculatorScreen`, other ids keep the placeholder. Units sit in the unit slot, not in the label (`Leverage` + `x`).
+- `evaluateCalc` is Python `_compute` (parse all, invalid, missing, run; raise -> CalcRaised). Invalid number: caption under the field only, no Notice. Inputs live in `calcInputsProvider(id)` for the session (not saved to disk); `@fee` style defaults retarget when Settings change, Clear restores them.
+- Emphasis: quick [1] (Return); pnl [3, 6] (Gross P&L, ROE). Rows exclude the hero. Copy results follows Python (title, `Label (unit): value` inputs, `--`, results), not DESIGN 4.6 tab format: owner decides. Third column (chart/ladder) and the loading state are not built; CalcLayout has two panes from 640.
+- flutter analyze/test NOT run by the author (no Flutter here); tests in calc_spec_test.dart (spec, l10n, golden through the spec path) and calculator_screen_test.dart; shell_test.dart now expects CalculatorScreen for quick/pnl.

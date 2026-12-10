@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trader_calc_app/app.dart';
+import 'package:trader_calc_app/features/calculators/calculator_screen.dart';
 import 'package:trader_calc_app/features/calculators/calculators_home.dart';
 import 'package:trader_calc_app/features/calculators/index_column.dart';
 import 'package:trader_calc_app/features/settings/settings_screen.dart';
@@ -140,14 +141,15 @@ void main() {
         );
         // The workspace shows the first calculator: its title appears in the
         // index and in the workspace.
-        expect(find.byType(CalculatorPlaceholder), findsOneWidget);
+        expect(find.byType(CalculatorScreen), findsOneWidget);
+        expect(find.byType(CalculatorPlaceholder), findsNothing);
         expect(find.text(s.calcTitle('quick')), findsNWidgets(2));
         // No back link next to the index column.
         expect(find.byKey(CalculatorPlaceholder.backKey), findsNothing);
 
         final rail = tester.getRect(find.byType(NavRail));
         final index = tester.getRect(find.byType(IndexColumn));
-        final work = tester.getRect(find.byType(CalculatorPlaceholder));
+        final work = tester.getRect(find.byType(CalculatorScreen));
         if (locale.languageCode == 'fa') {
           // Mirrored: rail at the right edge, then the index, then workspace.
           expect(rail.right, 1280);
