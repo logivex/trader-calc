@@ -226,7 +226,8 @@ void main() {
           await tester.pumpAndSettle();
 
           expect(find.byType(CalculatorsHome), findsNothing);
-          expect(find.byType(CalculatorPlaceholder), findsOneWidget);
+          expect(find.byType(CalculatorScreen), findsOneWidget);
+          expect(find.byType(CalculatorPlaceholder), findsNothing);
           expect(find.text(s.calcTitle('kelly')), findsOneWidget);
           final back = find.byKey(CalculatorPlaceholder.backKey);
           expect(back, findsOneWidget);

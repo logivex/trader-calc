@@ -172,21 +172,31 @@ class _SegmentedChoiceState<T> extends State<SegmentedChoice<T>> {
   @override
   Widget build(BuildContext context) {
     final type = context.type;
-    final children = <Widget>[];
-    for (var i = 0; i < widget.options.length; i++) {
-      if (i > 0) {
-        children.add(
-          ExcludeSemantics(
-            child: Padding(
-              padding:
-                  const EdgeInsetsDirectional.fromSTEB(Gap.xxs, 0, Gap.xxs, 0),
-              child: Text('/', style: type.caption),
-            ),
+    final last = widget.options.length - 1;
+    // Each option travels with the slash that follows it, so when the group
+    // is wider than its space (long labels, a narrow pane) the options
+    // wrap to a new line instead of overflowing; a line never starts with a
+    // lone slash.
+    final children = <Widget>[
+      for (var i = 0; i <= last; i++)
+        if (i == last)
+          _option(context, i)
+        else
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              _option(context, i),
+              ExcludeSemantics(
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(
+                      Gap.xxs, 0, Gap.xxs, 0),
+                  child: Text('/', style: type.caption),
+                ),
+              ),
+            ],
           ),
-        );
-      }
-      children.add(_option(context, i));
-    }
+    ];
     return Semantics(
       container: true,
       explicitChildNodes: true,
@@ -198,9 +208,8 @@ class _SegmentedChoiceState<T> extends State<SegmentedChoice<T>> {
           if (f) _cursor = _selected;
         }),
         onKeyEvent: _onKey,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
+        child: Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: children,
         ),
       ),

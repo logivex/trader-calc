@@ -237,6 +237,44 @@ void main() {
         final s = tester.getCenter(find.text(short)).dx;
         expect(l < s, !fa);
       });
+
+      testWidgets('wraps to a second line instead of overflowing',
+          (tester) async {
+        final names = fa
+            ? ['کلاسیک', 'فیبوناچی', 'کاماریلا', 'وودی']
+            : ['Classic', 'Fibonacci', 'Camarilla', 'Woodie'];
+        final got = <String>[];
+        await _pump(
+          tester,
+          locale,
+          SizedBox(
+            width: 200,
+            child: SegmentedChoice<String>(
+              value: names.first,
+              onChanged: got.add,
+              options: [
+                for (final n in names) SegmentOption(value: n, label: n),
+              ],
+            ),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        final box = tester.getRect(find.byType(SegmentedChoice<String>));
+        expect(box.width, lessThanOrEqualTo(200));
+        // More than one line: the last option sits below the first.
+        expect(
+          tester.getCenter(find.text(names.last)).dy,
+          greaterThan(tester.getCenter(find.text(names.first)).dy),
+        );
+        // Every option stays inside the box and can be tapped.
+        for (final n in names) {
+          final r = tester.getRect(find.text(n));
+          expect(r.left, greaterThanOrEqualTo(box.left - 0.01), reason: n);
+          expect(r.right, lessThanOrEqualTo(box.right + 0.01), reason: n);
+          await tester.tap(find.text(n));
+        }
+        expect(got, names);
+      });
     });
 
     group('NumberField ($tag)', () {
