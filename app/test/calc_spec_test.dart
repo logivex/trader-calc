@@ -50,7 +50,18 @@ String? _textOf(Object? v) {
 void main() {
   group('specs', () {
     test('every spec is a calculator of the core and is registered by id', () {
-      expect(calcSpecs.keys, ['quick', 'pnl', 'size', 'rr', 'scale', 'dca']);
+      expect(calcSpecs.keys, [
+        'quick',
+        'pnl',
+        'size',
+        'rr',
+        'scale',
+        'dca',
+        'liq',
+        'fund',
+        'comp',
+        'dd',
+      ]);
       for (final e in calcSpecs.entries) {
         expect(e.value.id, e.key);
         expect(calculatorIds, contains(e.key));
@@ -64,6 +75,10 @@ void main() {
       expect(rrSpec.hero, 0);
       expect(scaleSpec.hero, 5);
       expect(dcaSpec.hero, 0);
+      expect(liqSpec.hero, 0);
+      expect(fundSpec.hero, 2);
+      expect(compSpec.hero, 0);
+      expect(ddSpec.hero, 1);
     });
 
     test('emphasis lists', () {
@@ -75,6 +90,11 @@ void main() {
       expect(rrSpec.emphasis, [4]);
       expect(scaleSpec.emphasis, [6]);
       expect(dcaSpec.emphasis, [4, 5]);
+      // None; % of margin; Total profit and Return on capital; none.
+      expect(liqSpec.emphasis, isEmpty);
+      expect(fundSpec.emphasis, [5]);
+      expect(compSpec.emphasis, [1, 2]);
+      expect(ddSpec.emphasis, isEmpty);
     });
 
     test('keys are unique, required keys are numbers, indexes are in range',
@@ -148,6 +168,20 @@ void main() {
         expect(number(scaleSpec, 't$i').unit, isEmpty);
         expect(number(scaleSpec, 'c$i').unit, '%');
       }
+      expect(liqSpec.requiredKeys, ['entry', 'lev']);
+      expect(fundSpec.requiredKeys, ['notional', 'rate', 'hours', 'days']);
+      expect(compSpec.requiredKeys, ['start', 'g', 'n']);
+      expect(ddSpec.requiredKeys, isEmpty);
+      expect(number(liqSpec, 'lev').defaultText, '@lev');
+      expect(number(liqSpec, 'mmr').defaultText, '@mmr');
+      expect(number(fundSpec, 'rate').defaultText, '0.01');
+      expect(number(fundSpec, 'hours').defaultText, '8');
+      expect(number(fundSpec, 'days').defaultText, '7');
+      expect(number(liqSpec, 'lev').unit, 'x');
+      expect(number(liqSpec, 'mmr').unit, '%');
+      expect(number(fundSpec, 'rate').unit, '%');
+      expect(number(compSpec, 'g').unit, '%');
+      expect(number(ddSpec, 'dd').unit, '%');
       // Python `req`: the fields that may stay blank say 'optional'.
       final optional = {
         for (final spec in calcSpecs.values)
@@ -161,6 +195,10 @@ void main() {
         'rr.risk',
         'scale.fee',
         'dca.cur',
+        'liq.mmr',
+        'fund.margin',
+        'comp.add',
+        'comp.target',
       });
     });
 
@@ -172,7 +210,16 @@ void main() {
           ];
       expect(starts(scaleSpec), ['t1', 't2', 't3', 't4']);
       expect(starts(dcaSpec), ['p1', 'p2', 'p3', 'p4', 'p5', 'cur']);
-      for (final spec in [quickSpec, pnlSpec, sizeSpec, rrSpec]) {
+      for (final spec in [
+        quickSpec,
+        pnlSpec,
+        sizeSpec,
+        rrSpec,
+        liqSpec,
+        fundSpec,
+        compSpec,
+        ddSpec,
+      ]) {
         expect(starts(spec), isEmpty, reason: spec.id);
       }
       // The target and the close % of a row are neighbours in the list.
@@ -240,6 +287,25 @@ void main() {
         for (final i in [1, 2, 3, 4, 5]) ...{'p$i': '', 'q$i': ''},
         'cur': '',
       });
+    });
+  });
+
+  group('initial texts: liq, fund, comp, dd', () {
+    test('literal and Settings defaults', () {
+      const s = Settings(lev: 5, mmr: 1.25);
+      expect(liqSpec.initialTexts(s),
+          {'side': 'Long', 'entry': '', 'lev': '5', 'mmr': '1.25'});
+      expect(fundSpec.initialTexts(s), {
+        'side': 'Long',
+        'notional': '',
+        'rate': '0.01',
+        'hours': '8',
+        'days': '7',
+        'margin': '',
+      });
+      expect(compSpec.initialTexts(s),
+          {'start': '', 'g': '', 'n': '', 'add': '', 'target': ''});
+      expect(ddSpec.initialTexts(s), {'dd': '', 'peak': '', 'cur': ''});
     });
   });
 
@@ -405,12 +471,13 @@ void main() {
   });
 
   group('golden through the spec path', () {
-    // quick, pnl, size and rr are in the first two files, scale and dca in
-    // the third.
+    // calculators.json has every screen; the extra files hold them in
+    // batches.
     for (final file in [
       'calculators.json',
       'extra/calculators_extra.json',
       'extra/calculators_extra_2.json',
+      'extra/calculators_extra_3.json',
     ]) {
       test('all screens in $file', () {
         final g = _golden(file);

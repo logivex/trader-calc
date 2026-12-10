@@ -124,6 +124,57 @@ const Map<String, String> calcTextsEn = {
   'dca.out.value': 'Current value',
   'dca.out.pnl': 'Unrealized P&L',
   'dca.out.pct': 'P&L %',
+
+  // ---- liq
+  'liq.sub': 'Isolated-margin estimate. Exchanges differ slightly.',
+  'liq.in.entry': 'Entry price',
+  'liq.in.lev': 'Leverage',
+  'liq.in.mmr': 'Maintenance margin',
+  'liq.out.price': 'Liquidation price',
+  'liq.out.dist': 'Distance from entry',
+  'liq.out.im': 'Initial margin',
+  'liq.out.loss': 'Loss per 1% move',
+
+  // ---- fund
+  'fund.sub':
+      'What a perpetual position costs (or pays) to hold. Positive rate: longs pay shorts.',
+  'fund.in.notional': 'Position value',
+  'fund.in.rate': 'Funding rate per interval',
+  'fund.in.hours': 'Interval (hours)',
+  'fund.in.days': 'Holding time (days)',
+  'fund.in.margin': 'Margin',
+  'fund.out.n': 'Payments',
+  'fund.out.per': 'Per payment',
+  'fund.out.total': 'Total funding',
+  'fund.out.apr': 'Annualized rate',
+  'fund.out.pv': '% of position value',
+  'fund.out.pm': '% of margin',
+  'fund.out.cover': 'Move to cover it',
+
+  // ---- comp
+  'comp.sub': 'Grow an account with a steady gain per period.',
+  'comp.in.start': 'Starting balance',
+  'comp.in.g': 'Gain per period',
+  'comp.in.n': 'Number of periods',
+  'comp.in.add': 'Deposit per period',
+  'comp.in.target': 'Target balance',
+  'comp.out.final': 'Final balance',
+  'comp.out.profit': 'Total profit',
+  'comp.out.return': 'Return on capital',
+  'comp.out.multiple': 'Growth multiple',
+  'comp.out.reach': 'Periods to target',
+  'comp.out.last': 'Last period profit',
+  'comp.out.double': 'Doubling time',
+
+  // ---- dd
+  'dd.sub': 'Why a loss needs a bigger gain to recover.',
+  'dd.in.dd': 'Drawdown',
+  'dd.in.peak': 'Peak balance',
+  'dd.in.cur': 'Current balance',
+  'dd.out.dd': 'Drawdown',
+  'dd.out.gain': 'Gain needed',
+  'dd.out.amount': 'Amount to recover',
+  'dd.out.multiple': 'Multiplier needed',
 };
 
 const Map<String, String> calcTextsFa = {
@@ -235,4 +286,55 @@ const Map<String, String> calcTextsFa = {
   'dca.out.value': 'ارزش فعلی',
   'dca.out.pnl': 'سود/زیان شناور',
   'dca.out.pct': 'درصد سود/زیان',
+
+  // ---- liq
+  'liq.sub': 'برآورد برای مارجین ایزوله. صرافی‌ها کمی با هم تفاوت دارند.',
+  'liq.in.entry': 'قیمت ورود',
+  'liq.in.lev': 'اهرم',
+  'liq.in.mmr': 'مارجین نگهداری',
+  'liq.out.price': 'قیمت لیکوئید',
+  'liq.out.dist': 'فاصله از قیمت ورود',
+  'liq.out.im': 'مارجین اولیه',
+  'liq.out.loss': 'زیان به ازای هر 1% حرکت',
+
+  // ---- fund
+  'fund.sub':
+      'هزینه (یا درآمد) نگهداری پوزیشن دائمی. نرخ مثبت: لانگ‌ها به شورت‌ها می‌پردازند.',
+  'fund.in.notional': 'ارزش پوزیشن',
+  'fund.in.rate': 'نرخ فاندینگ در هر بازه',
+  'fund.in.hours': 'بازه (ساعت)',
+  'fund.in.days': 'مدت نگهداری (روز)',
+  'fund.in.margin': 'مارجین',
+  'fund.out.n': 'تعداد پرداخت‌ها',
+  'fund.out.per': 'هر پرداخت',
+  'fund.out.total': 'کل فاندینگ',
+  'fund.out.apr': 'نرخ سالانه',
+  'fund.out.pv': 'درصد از ارزش پوزیشن',
+  'fund.out.pm': 'درصد از مارجین',
+  'fund.out.cover': 'حرکت لازم برای جبران',
+
+  // ---- comp
+  'comp.sub': 'رشد حساب با سود ثابت در هر دوره.',
+  'comp.in.start': 'موجودی اولیه',
+  'comp.in.g': 'سود هر دوره',
+  'comp.in.n': 'تعداد دوره‌ها',
+  'comp.in.add': 'واریز هر دوره',
+  'comp.in.target': 'موجودی هدف',
+  'comp.out.final': 'موجودی نهایی',
+  'comp.out.profit': 'سود کل',
+  'comp.out.return': 'بازده سرمایه',
+  'comp.out.multiple': 'ضریب رشد',
+  'comp.out.reach': 'تعداد دوره تا هدف',
+  'comp.out.last': 'سود دوره‌ی آخر',
+  'comp.out.double': 'دوره تا دو برابر شدن',
+
+  // ---- dd
+  'dd.sub': 'چرا جبران زیان به سود بزرگ‌تری نیاز دارد.',
+  'dd.in.dd': 'دراودان',
+  'dd.in.peak': 'بالاترین موجودی',
+  'dd.in.cur': 'موجودی فعلی',
+  'dd.out.dd': 'دراودان',
+  'dd.out.gain': 'سود لازم',
+  'dd.out.amount': 'مبلغ لازم برای جبران',
+  'dd.out.multiple': 'ضریب لازم',
 };

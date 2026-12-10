@@ -327,6 +327,109 @@ const CalcSpec dcaSpec = CalcSpec(
   emphasis: [4, 5],
 );
 
+/// Liquidation price. No emphasis: the core tones every row by constant
+/// (Distance from entry neg, Initial margin neu, Loss per 1% move warn); the
+/// verdict (from 20x) states the danger. Liquidation price is the hero. A
+/// blank maintenance margin uses the Settings value, so it is optional.
+const CalcSpec liqSpec = CalcSpec(
+  id: 'liq',
+  inputs: [
+    ChoiceInput('side', 'field.side', _sideOptions),
+    NumberInput('entry', 'liq.in.entry'),
+    NumberInput('lev', 'liq.in.lev', unit: 'x', defaultText: '@lev'),
+    NumberInput(
+      'mmr',
+      'liq.in.mmr',
+      unit: '%',
+      defaultText: '@mmr',
+      optional: true,
+    ),
+  ],
+  requiredKeys: ['entry', 'lev'],
+  outputs: [
+    'liq.out.price',
+    'liq.out.dist',
+    'liq.out.im',
+    'liq.out.loss',
+  ],
+  hero: 0,
+);
+
+/// Funding cost. Emphasis: % of margin (5), what the funding does to the
+/// money put in; a dash until a margin is given. Total funding is the hero.
+/// Left neutral: Per payment, Annualized rate and % of position value (always
+/// the hero's tone) and Move to cover it (warn whenever it has a value).
+const CalcSpec fundSpec = CalcSpec(
+  id: 'fund',
+  inputs: [
+    ChoiceInput('side', 'field.side', _sideOptions),
+    NumberInput('notional', 'fund.in.notional'),
+    NumberInput('rate', 'fund.in.rate', unit: '%', defaultText: '0.01'),
+    NumberInput('hours', 'fund.in.hours', defaultText: '8'),
+    NumberInput('days', 'fund.in.days', defaultText: '7'),
+    NumberInput('margin', 'fund.in.margin', optional: true),
+  ],
+  requiredKeys: ['notional', 'rate', 'hours', 'days'],
+  outputs: [
+    'fund.out.n',
+    'fund.out.per',
+    'fund.out.total',
+    'fund.out.apr',
+    'fund.out.pv',
+    'fund.out.pm',
+    'fund.out.cover',
+  ],
+  hero: 2,
+  emphasis: [5],
+);
+
+/// Compounding planner. Emphasis: Total profit (1) and Return on capital (2).
+/// Final balance is the hero. Left neutral: Growth multiple and Periods to
+/// target (constant tones; Never is a word), Last period profit and Doubling
+/// time.
+const CalcSpec compSpec = CalcSpec(
+  id: 'comp',
+  inputs: [
+    NumberInput('start', 'comp.in.start'),
+    NumberInput('g', 'comp.in.g', unit: '%'),
+    NumberInput('n', 'comp.in.n'),
+    NumberInput('add', 'comp.in.add', optional: true),
+    NumberInput('target', 'comp.in.target', optional: true),
+  ],
+  requiredKeys: ['start', 'g', 'n'],
+  outputs: [
+    'comp.out.final',
+    'comp.out.profit',
+    'comp.out.return',
+    'comp.out.multiple',
+    'comp.out.reach',
+    'comp.out.last',
+    'comp.out.double',
+  ],
+  hero: 0,
+  emphasis: [1, 2],
+);
+
+/// Drawdown recovery. No emphasis: the core tones every cell by constant; the
+/// verdict carries the judgement. Gain needed is the hero. Nothing is
+/// required: the core asks for a drawdown %, or both balances.
+const CalcSpec ddSpec = CalcSpec(
+  id: 'dd',
+  inputs: [
+    NumberInput('dd', 'dd.in.dd', unit: '%'),
+    NumberInput('peak', 'dd.in.peak'),
+    NumberInput('cur', 'dd.in.cur'),
+  ],
+  requiredKeys: [],
+  outputs: [
+    'dd.out.dd',
+    'dd.out.gain',
+    'dd.out.amount',
+    'dd.out.multiple',
+  ],
+  hero: 1,
+);
+
 /// Calculators that have a screen, by core id. Add each spec here as its
 /// phase lands; ids without a spec keep the placeholder.
 const Map<String, CalcSpec> calcSpecs = {
@@ -336,4 +439,8 @@ const Map<String, CalcSpec> calcSpecs = {
   'rr': rrSpec,
   'scale': scaleSpec,
   'dca': dcaSpec,
+  'liq': liqSpec,
+  'fund': fundSpec,
+  'comp': compSpec,
+  'dd': ddSpec,
 };

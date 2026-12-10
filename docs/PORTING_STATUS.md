@@ -29,7 +29,8 @@
 - [x] 26 number display and result components
 - [x] 27 calculator screen framework: quick and pnl
 - [x] 28 screens: size, rr, scale, dca
-- [ ] 29+ app layer
+- [x] 29 screens: liq, fund, comp, dd
+- [ ] 30+ app layer
 
 ## Notes for next phase
 
@@ -140,3 +141,6 @@
 - 'optional' placeholder only where blank is fine (size/scale fee, rr win rate and risk amount, dca current price); target, close % and entry rows are not marked (blank rows are skipped, at least one is required, as quick's pct/cur). dca has no required key: the empty screen shows the core message dca.none, not page.enter.
 - Golden through the spec path now reads calculators.json, calculators_extra.json and calculators_extra_2.json (all six screens). Emphasis lists and the repeated-row layout need the owner's review on screenshots. Native fa review is needed for the new copy (sub-titles, labels).
 - flutter analyze/test NOT run by the author (no Flutter here); tests in calc_spec_test.dart and calculator_screen_test.dart (en and fa); shell_test.dart and the placeholder test now use liq.
+- Phase 29: liqSpec, fundSpec, compSpec, ddSpec (+ calc_texts en/fa); hero 0/2/0/1, emphasis liq [], fund [5], comp [1, 2], dd []. kelly, fib and pivot still show the placeholder (shell and screen tests use kelly). Charts are still not built.
+- 'optional' marks: liq mmr (blank = Settings mmr), fund margin, comp deposit and target. Owner review: by DESIGN C1 the liq hero is always neg and the dd hero (Gain needed) always pos; native fa review of the new copy.
+- flutter analyze/test NOT run by the author (no Flutter here).

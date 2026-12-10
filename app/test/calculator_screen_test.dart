@@ -157,11 +157,47 @@ Future<void> _fillDca(WidgetTester tester) async {
   await _type(tester, 'q2', '20');
 }
 
+/// Long at 100 with the default 10x and 0.5% (liquidation 90.5).
+Future<void> _fillLiq(WidgetTester tester) => _type(tester, 'entry', '100');
+
+/// Long 10,000 with the default 0.01% every 8 h for 7 days (pays 21.00).
+Future<void> _fillFund(WidgetTester tester) =>
+    _type(tester, 'notional', '10000');
+
+/// 1,000 at 10% for 12 periods (3,138.43).
+Future<void> _fillComp(WidgetTester tester) async {
+  await _type(tester, 'start', '1000');
+  await _type(tester, 'g', '10');
+  await _type(tester, 'n', '12');
+}
+
+/// Peak 10,000, now 8,000: a 20% drawdown.
+Future<void> _fillDd(WidgetTester tester) async {
+  await _type(tester, 'peak', '10000');
+  await _type(tester, 'cur', '8000');
+}
+
 final Map<String, Future<void> Function(WidgetTester)> _fills = {
   'size': _fillSize,
   'rr': _fillRr,
   'scale': _fillScale,
   'dca': _fillDca,
+  'liq': _fillLiq,
+  'fund': _fillFund,
+  'comp': _fillComp,
+  'dd': _fillDd,
+};
+
+/// A field of each screen that gets a bad number in the overflow test.
+const Map<String, String> _badField = {
+  'size': 'entry',
+  'rr': 'entry',
+  'scale': 'entry',
+  'dca': 'p1',
+  'liq': 'entry',
+  'fund': 'notional',
+  'comp': 'start',
+  'dd': 'peak',
 };
 
 Rect _rect(WidgetTester tester, String key) =>
@@ -1006,6 +1042,347 @@ void main() {
       });
     });
 
+    group('liq screen ($tag)', () {
+      testWidgets('starts with @lev and @mmr, an Enter notice and dashes',
+          (tester) async {
+        await _pumpScreen(tester, locale, 'liq');
+
+        // The title and the hero label (Liquidation price) read the same.
+        expect(find.text(s.calcTitle('liq')), findsNWidgets(2));
+        expect(find.text(s.calcSubtitle('liq')), findsOneWidget);
+        expect(_text(tester, 'lev'), '10');
+        expect(_text(tester, 'mmr'), '0.5');
+        expect(find.text(s.optionalHint), findsOneWidget);
+        final missing = s.calcText('liq.in.entry');
+        expect(_notice(tester), s.msg(Msg('page.enter', [missing])));
+        expect(_hero(emptyDash), findsOneWidget);
+        for (var i = 1; i < 4; i++) {
+          expect(_inRow(i, emptyDash), findsOneWidget, reason: 'row $i');
+        }
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('valid: hero, neutral rows, verdict from 20x',
+          (tester) async {
+        await _pumpScreen(tester, locale, 'liq');
+        await _fillLiq(tester);
+        final c = _colors(tester);
+
+        expect(_notice(tester), isNull);
+        expect(_hero('90.5'), findsOneWidget);
+        expect(_color(tester, _hero('90.5')), c.neg);
+        final cell = s.msg(const Msg('liq.cell_of_margin', ['10.00']));
+        expect(_color(tester, _inRow(1, '${minusSign}9')), c.text);
+        expect(_color(tester, _inRow(2, '10')), c.text);
+        expect(_color(tester, _inRow(3, cell)), c.text);
+        final adverse = s.msg(const Msg('liq.adverse', ['4.50']));
+        expect(find.text(adverse), findsNothing);
+
+        await _type(tester, 'lev', '20');
+        expect(_color(tester, find.text(adverse)), c.warn);
+        await _type(tester, 'lev', '50');
+        final wipe = s.msg(const Msg('liq.wipe', ['50', '1.50']));
+        expect(_color(tester, find.text(wipe)), c.neg);
+
+        await tester.tap(find.text(s.calcText('choice.short')));
+        await tester.pump();
+        await _type(tester, 'lev', '10');
+        expect(_hero('109.5'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('validation order; a blank margin rate uses Settings',
+          (tester) async {
+        await _pumpScreen(tester, locale, 'liq');
+        await _fillLiq(tester);
+        await _type(tester, 'mmr', '10');
+        expect(_notice(tester), s.msg(const Msg('liq.mmr')));
+        expect(_hero(emptyDash), findsOneWidget);
+        await _type(tester, 'lev', '0.5');
+        expect(_notice(tester), s.msg(const Msg('liq.lev')));
+        await _type(tester, 'entry', '0');
+        expect(_notice(tester), s.msg(const Msg('liq.entry')));
+
+        await _type(tester, 'entry', '100');
+        await _type(tester, 'lev', '10');
+        await _type(tester, 'mmr', '');
+        expect(_notice(tester), isNull);
+        expect(_hero('90.5'), findsOneWidget);
+      });
+
+      testWidgets('Settings retarget the margin rate; Clear restores it',
+          (tester) async {
+        await _pumpScreen(tester, locale, 'liq');
+        await _fillLiq(tester);
+        _container(tester)
+            .read(settingsProvider.notifier)
+            .setDefault(CalcDefault.mmr, '1');
+        await tester.pumpAndSettle();
+        expect(_text(tester, 'mmr'), '1');
+        expect(_hero('91'), findsOneWidget);
+
+        await tester.tap(find.byKey(CalculatorScreen.clearKey));
+        await tester.pump();
+        expect(_text(tester, 'entry'), '');
+        expect(_text(tester, 'lev'), '10');
+        expect(_text(tester, 'mmr'), '1');
+        expect(_hero(emptyDash), findsOneWidget);
+      });
+
+      testWidgets('Copy results keeps the core text of the word cell',
+          (tester) async {
+        final copied = _captureClipboard(tester);
+        await _pumpScreen(tester, locale, 'liq');
+        await _fillLiq(tester);
+
+        await tester.tap(find.byKey(CalculatorScreen.copyKey));
+        await tester.pump();
+
+        expect(copied, [
+          [
+            s.calcTitle('liq'),
+            '${s.calcText('field.side')}: ${s.calcText('choice.long')}',
+            '${s.calcText('liq.in.entry')}: 100',
+            '${s.calcText('liq.in.lev')} (x): 10',
+            '${s.calcText('liq.in.mmr')} (%): 0.5',
+            '--',
+            '${s.calcText('liq.out.price')}: 90.5',
+            '${s.calcText('liq.out.dist')}: -9.50%',
+            '${s.calcText('liq.out.im')}: 10.00%',
+            '${s.calcText('liq.out.loss')}: 10.00% of margin',
+          ].join('\n'),
+        ]);
+        await tester.pump(Metrics.copiedMark + const Duration(milliseconds: 1));
+      });
+    });
+
+    group('fund screen ($tag)', () {
+      testWidgets('starts with the literal defaults and an Enter notice',
+          (tester) async {
+        await _pumpScreen(tester, locale, 'fund');
+
+        expect(find.text(s.calcTitle('fund')), findsOneWidget);
+        expect(find.text(s.calcSubtitle('fund')), findsOneWidget);
+        expect(_text(tester, 'rate'), '0.01');
+        expect(_text(tester, 'hours'), '8');
+        expect(_text(tester, 'days'), '7');
+        expect(find.text(s.optionalHint), findsOneWidget);
+        final missing = s.calcText('fund.in.notional');
+        expect(_notice(tester), s.msg(Msg('page.enter', [missing])));
+        expect(_hero(emptyDash), findsOneWidget);
+        for (final i in [0, 1, 3, 4, 5, 6]) {
+          expect(_inRow(i, emptyDash), findsOneWidget, reason: 'row $i');
+        }
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('paying, receiving and a zero rate', (tester) async {
+        await _pumpScreen(tester, locale, 'fund');
+        await _fillFund(tester);
+        final c = _colors(tester);
+
+        expect(_notice(tester), isNull);
+        expect(_heroLabel(s.calcText('fund.out.total')), findsOneWidget);
+        expect(_hero('${minusSign}21.00'), findsOneWidget);
+        expect(_color(tester, _hero('${minusSign}21.00')), c.neg);
+        expect(_inRow(5, notApplicableDash), findsOneWidget);
+        // Emphasis [5] only.
+        await _type(tester, 'margin', '1000');
+        expect(_color(tester, _inRow(5, '${minusSign}2')), c.neg);
+        expect(_color(tester, _inRow(1, '${minusSign}1')), c.text);
+        expect(_color(tester, _inRow(3, '${minusSign}10')), c.text);
+        expect(_color(tester, _inRow(4, '${minusSign}0')), c.text);
+        expect(_color(tester, _inRow(6, '0')), c.text);
+        final cost = s.msg(const Msg('fund.cost', ['21.00', '0.210']));
+        expect(_color(tester, find.text(cost)), c.warn);
+
+        await tester.tap(find.text(s.calcText('choice.short')));
+        await tester.pump();
+        expect(_color(tester, _hero('+21.00')), c.pos);
+        expect(_color(tester, _inRow(5, '+2')), c.pos);
+        expect(_inRow(6, notApplicableDash), findsOneWidget);
+        final pays = s.msg(const Msg('fund.pays', ['21.00']));
+        expect(_color(tester, find.text(pays)), c.pos);
+
+        // Zero has no sign and no tone, and there is no verdict.
+        await _type(tester, 'rate', '0');
+        expect(_color(tester, _hero('0.00')), c.accent);
+        expect(find.text(pays), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('blank required input, then the core validation',
+          (tester) async {
+        await _pumpScreen(tester, locale, 'fund');
+        await _fillFund(tester);
+        await _type(tester, 'hours', '');
+        final missing = s.calcText('fund.in.hours');
+        expect(_notice(tester), s.msg(Msg('page.enter', [missing])));
+        expect(_hero(emptyDash), findsOneWidget);
+
+        await _type(tester, 'hours', '8');
+        await _type(tester, 'days', '0');
+        expect(_notice(tester), s.msg(const Msg('fund.invalid')));
+        expect(_hero(emptyDash), findsOneWidget);
+      });
+
+      testWidgets('Copy results skips the not applicable margin cell',
+          (tester) async {
+        final copied = _captureClipboard(tester);
+        await _pumpScreen(tester, locale, 'fund');
+        await _fillFund(tester);
+
+        await tester.tap(find.byKey(CalculatorScreen.copyKey));
+        await tester.pump();
+
+        expect(copied, [
+          [
+            s.calcTitle('fund'),
+            '${s.calcText('field.side')}: ${s.calcText('choice.long')}',
+            '${s.calcText('fund.in.notional')}: 10000',
+            '${s.calcText('fund.in.rate')} (%): 0.01',
+            '${s.calcText('fund.in.hours')}: 8',
+            '${s.calcText('fund.in.days')}: 7',
+            '--',
+            '${s.calcText('fund.out.n')}: 21.0',
+            '${s.calcText('fund.out.per')}: -1.00',
+            '${s.calcText('fund.out.total')}: -21.00',
+            '${s.calcText('fund.out.apr')}: -10.95%',
+            '${s.calcText('fund.out.pv')}: -0.21%',
+            '${s.calcText('fund.out.cover')}: 0.210%',
+          ].join('\n'),
+        ]);
+        await tester.pump(Metrics.copiedMark + const Duration(milliseconds: 1));
+      });
+    });
+
+    group('comp screen ($tag)', () {
+      testWidgets('starts blank: Enter notice and dashes', (tester) async {
+        await _pumpScreen(tester, locale, 'comp');
+
+        expect(find.text(s.calcTitle('comp')), findsOneWidget);
+        expect(find.text(s.calcSubtitle('comp')), findsOneWidget);
+        expect(find.text(s.optionalHint), findsNWidgets(2));
+        final missing = [
+          for (final k in ['comp.in.start', 'comp.in.g', 'comp.in.n'])
+            s.calcText(k),
+        ].join(s.listSeparator);
+        expect(_notice(tester), s.msg(Msg('page.enter', [missing])));
+        expect(_hero(emptyDash), findsOneWidget);
+        for (var i = 1; i < 7; i++) {
+          expect(_inRow(i, emptyDash), findsOneWidget, reason: 'row $i');
+        }
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('valid: profit rows in tone, periods to target and Never',
+          (tester) async {
+        await _pumpScreen(tester, locale, 'comp');
+        await _fillComp(tester);
+        final c = _colors(tester);
+
+        expect(_notice(tester), isNull);
+        expect(_color(tester, _hero('3,138.43')), c.pos);
+        expect(_color(tester, _inRow(1, '+2,138')), c.pos);
+        expect(_color(tester, _inRow(2, '+213')), c.pos);
+        expect(_color(tester, _inRow(3, '3')), c.text);
+        expect(_inRow(4, notApplicableDash), findsOneWidget);
+        expect(_color(tester, _inRow(5, '+285')), c.text);
+        expect(_color(tester, _inRow(6, '7')), c.text);
+
+        await _type(tester, 'target', '2000');
+        expect(_color(tester, _inRow(4, '8')), c.text);
+
+        await _type(tester, 'g', '-5');
+        expect(_color(tester, _hero('540.36')), c.neg);
+        expect(_color(tester, _inRow(1, '${minusSign}459')), c.neg);
+        expect(_color(tester, _inRow(2, '${minusSign}45')), c.neg);
+        final never = s.msg(const Msg('comp.cell_never'));
+        expect(_color(tester, _inRow(4, never)), c.text);
+        expect(_inRow(6, notApplicableDash), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('blank required input, then the core validation',
+          (tester) async {
+        await _pumpScreen(tester, locale, 'comp');
+        await _fillComp(tester);
+        await _type(tester, 'n', '');
+        final missing = s.calcText('comp.in.n');
+        expect(_notice(tester), s.msg(Msg('page.enter', [missing])));
+        expect(_hero(emptyDash), findsOneWidget);
+
+        await _type(tester, 'n', '0');
+        expect(_notice(tester), s.msg(const Msg('comp.periods')));
+        await _type(tester, 'g', '-100');
+        expect(_notice(tester), s.msg(const Msg('comp.gain')));
+        await _type(tester, 'start', '0');
+        expect(_notice(tester), s.msg(const Msg('comp.start')));
+        expect(_hero(emptyDash), findsOneWidget);
+      });
+    });
+
+    group('dd screen ($tag)', () {
+      testWidgets('nothing entered: the core asks for input, dashes',
+          (tester) async {
+        await _pumpScreen(tester, locale, 'dd');
+
+        expect(find.text(s.calcTitle('dd')), findsOneWidget);
+        expect(find.text(s.calcSubtitle('dd')), findsOneWidget);
+        expect(find.text(s.optionalHint), findsNothing);
+        expect(_notice(tester), s.msg(const Msg('dd.need_input')));
+        expect(_hero(emptyDash), findsOneWidget);
+        for (final i in [0, 2, 3]) {
+          expect(_inRow(i, emptyDash), findsOneWidget, reason: 'row $i');
+        }
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('balances, then the percent wins; verdict by depth',
+          (tester) async {
+        await _pumpScreen(tester, locale, 'dd');
+        await _fillDd(tester);
+        final c = _colors(tester);
+
+        expect(_notice(tester), isNull);
+        expect(_color(tester, _hero('+25.00%')), c.pos);
+        expect(_color(tester, _inRow(0, '${minusSign}20')), c.text);
+        expect(_color(tester, _inRow(2, '2,000')), c.text);
+        expect(_color(tester, _inRow(3, '1')), c.text);
+        final mid = s.msg(const Msg('dd.mid', ['25.0']));
+        expect(_color(tester, find.text(mid)), c.warn);
+
+        await _type(tester, 'dd', '5');
+        expect(_hero('+5.26%'), findsOneWidget);
+        final small = s.msg(const Msg('dd.small', ['5.0', '5.3']));
+        expect(_color(tester, find.text(small)), c.pos);
+
+        await _type(tester, 'dd', '50');
+        await _type(tester, 'peak', '');
+        expect(_inRow(2, notApplicableDash), findsOneWidget);
+        final deep = s.msg(const Msg('dd.deep', ['100']));
+        expect(_color(tester, find.text(deep)), c.neg);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('core messages and a raised division by zero',
+          (tester) async {
+        await _pumpScreen(tester, locale, 'dd');
+        await _type(tester, 'dd', '100');
+        expect(_notice(tester), s.msg(const Msg('dd.total')));
+        expect(_hero(emptyDash), findsOneWidget);
+
+        await _type(tester, 'dd', '');
+        await _type(tester, 'peak', '100');
+        await _type(tester, 'cur', '120');
+        expect(_notice(tester), s.msg(const Msg('dd.none')));
+
+        await _type(tester, 'peak', '0');
+        expect(_notice(tester), s.msg(const Msg('page.raised')));
+        expect(_hero(emptyDash), findsOneWidget);
+      });
+    });
+
     group('new screens: no overflow ($tag)', () {
       for (final id in _fills.keys) {
         for (final width in [360.0, 840.0, 1280.0]) {
@@ -1015,8 +1392,7 @@ void main() {
             expect(tester.takeException(), isNull, reason: 'empty');
             await _fills[id]!(tester);
             expect(tester.takeException(), isNull, reason: 'filled');
-            // The first price field of every screen.
-            await _type(tester, id == 'dca' ? 'p1' : 'entry', 'abc');
+            await _type(tester, _badField[id]!, 'abc');
             FocusManager.instance.primaryFocus!.unfocus();
             await tester.pump();
             expect(tester.takeException(), isNull, reason: 'invalid number');
@@ -1065,7 +1441,7 @@ void main() {
     testWidgets('a calculator without a screen yet keeps the placeholder',
         (tester) async {
       await pumpApp(tester, const Locale('en'), 1280);
-      await tester.tap(find.byKey(const ValueKey('index-row-liq')));
+      await tester.tap(find.byKey(const ValueKey('index-row-kelly')));
       await tester.pumpAndSettle();
       expect(find.byType(CalculatorScreen), findsNothing);
       expect(find.byType(CalculatorPlaceholder), findsOneWidget);
