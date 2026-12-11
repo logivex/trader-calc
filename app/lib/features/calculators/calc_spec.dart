@@ -70,6 +70,9 @@ final class ChoiceInput extends CalcInput {
   bool accepts(String value) => options.any((o) => o.value == value);
 }
 
+/// The chart of a calculator screen; `curve` is Python `draw_curve`.
+enum CalcChart { curve }
+
 /// One calculator screen.
 class CalcSpec {
   const CalcSpec({
@@ -79,6 +82,7 @@ class CalcSpec {
     required this.outputs,
     this.hero,
     this.emphasis = const [],
+    this.chart,
   });
 
   /// Core id (`calculators` map key) and prefix of the text keys.
@@ -99,6 +103,9 @@ class CalcSpec {
   /// Indexes of the rows that may use their tone colour (docs/DESIGN.md C2).
   /// The hero has its own rule and is not in the list.
   final List<int> emphasis;
+
+  /// Chart pane; null when the screen has none.
+  final CalcChart? chart;
 
   /// Texts the inputs start with, by key.
   Map<String, String> initialTexts(Settings s) => {
@@ -409,6 +416,7 @@ const CalcSpec compSpec = CalcSpec(
   ],
   hero: 0,
   emphasis: [1, 2],
+  chart: CalcChart.curve,
 );
 
 /// Drawdown recovery. No emphasis: the core tones every cell by constant; the

@@ -137,6 +137,16 @@ class S {
   String get copiedLabel => _t('کپی شد', 'Copied');
   String get optionalHint => _t('اختیاری', 'optional');
 
+  // Charts (docs/DESIGN.md sections 6, 10 and 12; Python `placeholder`,
+  // `draw_curve`). Numbers inside Persian text are isolated with LRI / PDI.
+  String get chartEmpty => _t('با ورودی‌های معتبر، نمودار نمایش داده می‌شود',
+      'Chart appears when inputs are valid');
+  String get chartCompTitle => _t('موجودی در هر دوره', 'Balance by period');
+  String get chartStart => _t('شروع', 'Start');
+  String chartPeriod(int n) => _t('دوره‌ی \u2066$n\u2069', 'Period $n');
+  String chartReadout(int n, String value) => _t(
+      '${chartPeriod(n)}:  \u2066$value\u2069', '${chartPeriod(n)}:  $value');
+
   /// Separator of the label list in `page.enter`.
   String get listSeparator => _t('، ', ', ');
 

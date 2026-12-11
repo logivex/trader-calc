@@ -1,3 +1,5 @@
+export 'chart_frame.dart';
+export 'chart_scale.dart';
 export 'nav_target.dart';
 export 'number_field.dart';
 export 'number_parts.dart';

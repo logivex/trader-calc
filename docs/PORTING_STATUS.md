@@ -32,7 +32,8 @@
 - [x] 29 screens: liq, fund, comp, dd
 - [x] 30 screens: kelly, fib, pivot
 - [x] 31 saved inputs, clear, copy results, reset all
-- [ ] 32+ app layer
+- [x] 32 chart frame and compounding curve
+- [ ] 33+ app layer
 
 ## Notes for next phase
 
@@ -156,3 +157,7 @@
 - Copy results now follows DESIGN 4.6 as the phase prompt says: the Python frame (title, filled inputs, `--`, results, `-` skipped) with every label/value line `Label<TAB>Value` (closes the open item of phases 26-27). Owner: say if only the result lines are wanted.
 - Settings has a Reset all inputs row; asking replaces it in place with the question, Reset and Cancel (no dialog, no timer), then `All inputs reset`. Language, theme and defaults stay. Native fa review of settingsInputs*, resetInputs*, resetConfirm and cancelLabel.
 - flutter analyze/test NOT run by the author (no Flutter here); tests in input_state_test.dart; copy expectations in calculator_screen_test.dart are TAB now; settings_test and calc_defaults_test expect the Reset button.
+- Phase 32: `ChartFrame` + `ChartData` (widgets/chart_frame.dart; one series), geometry in chart_scale.dart (Python `Plot`); a screen gets a chart through `CalcSpec.chart` (only comp: compounding_chart.dart). CalcLayout: third column from workspace 1000, else under the results.
+- Look follows DESIGN, not Python: no area fill, end dot accent (Python: always pos). Touch has no hover, so tap or sideways drag shows the readout (tap outside removes it).
+- Not built: rr, liq, dd, pivot and mc charts, fib ladder, journal equity. Owner: screenshots of comp at 3 widths in en/fa; native fa review of chartEmpty, chartCompTitle, chartStart, chartPeriod.
+- flutter analyze/test NOT run by the author (no Flutter here); tests in test/chart_test.dart.
