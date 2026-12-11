@@ -35,6 +35,22 @@ abstract final class Metrics {
   /// Height of a chart plot (Python comp canvas).
   static const double chartHeight = 200;
 
+  /// Height of one bar row of the drawdown and liquidation charts (Python
+  /// `rh`, about 24 px).
+  static const double chartBarRow = 24;
+
+  /// Height of the risk / reward bar (Python `bh`, 36 px).
+  static const double chartRrBar = 32;
+
+  /// Height of the empty risk / reward frame.
+  static const double chartRrHeight = 112;
+
+  /// Shortest bar that is still drawn (Python `max(bw, 2)`).
+  static const double chartBarMin = 2;
+
+  /// Line height of the figures inside the bar charts.
+  static const double chartLineHeight = 1.4;
+
   /// Size of the chart tick labels and readout.
   static const double chartTickSize = 12;
 

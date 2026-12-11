@@ -33,7 +33,8 @@
 - [x] 30 screens: kelly, fib, pivot
 - [x] 31 saved inputs, clear, copy results, reset all
 - [x] 32 chart frame and compounding curve
-- [ ] 33+ app layer
+- [x] 33 charts: rr, dd, liq
+- [ ] 34+ app layer
 
 ## Notes for next phase
 
@@ -161,3 +162,7 @@
 - Look follows DESIGN, not Python: no area fill, end dot accent (Python: always pos). Touch has no hover, so tap or sideways drag shows the readout (tap outside removes it).
 - Not built: rr, liq, dd, pivot and mc charts, fib ladder, journal equity. Owner: screenshots of comp at 3 widths in en/fa; native fa review of chartEmpty, chartCompTitle, chartStart, chartPeriod.
 - flutter analyze/test NOT run by the author (no Flutter here); tests in test/chart_test.dart.
+- Phase 33: `RiskRewardChart`, `DrawdownChart`, `LiquidationChart` (features/calculators/risk_charts.dart) are `CalcChart.rr|dd|liq` in the spec; the numbers come from `risk_chart_data.dart` (pure: `RrBarData`, `ddRows`, `liqRows`; any missing or non-finite ctx gives no data, the frame shows `chartEmpty`). Bars are widgets, left to right in fa too, no hover; new keys chartRr/Dd/LiqTitle, chartStop/Entry/Target/You (fa needs native review).
+- Look follows DESIGN, not Python: sentence case words (Stop, Entry, Target, You), reference bars textDim, the user's row accent (dd gain pos, liq text neg), rr sides are filled neg/pos bars. Python behaviour kept: dd always shows the nine references (10% to 90%) even without a result; liq and rr show the empty frame. dd scale is Python's 900% gain and only grows for a drawdown above 90%.
+- Still open: pivot and mc charts, fib ladder, journal equity. Owner: screenshots of rr, liq, dd at 3 widths in en/fa (in-bar `1R` / `2.00R` text hides when its side is too narrow).
+- flutter analyze/test NOT run by the author (no Flutter here); Python mirror matched the reference draw_dd/draw_liq formulas on 8000 random cases; tests in test/risk_charts_test.dart, chart_test.dart now uses kelly for 'no chart'.
