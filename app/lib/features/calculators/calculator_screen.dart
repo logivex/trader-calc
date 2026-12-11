@@ -16,9 +16,11 @@ import 'calc_evaluation.dart';
 import 'calc_layout.dart';
 import 'calc_providers.dart';
 import 'calc_spec.dart';
+import 'compounding_chart.dart';
 
 /// A calculator screen driven by a [CalcSpec]: the inputs, the live result
-/// (hero, rows, verdict) and the Copy results and Clear actions.
+/// (hero, rows, verdict), the chart if it has one, and the Copy results and
+/// Clear actions.
 ///
 /// Give it a key that contains the id: the text controllers belong to one
 /// calculator. [onBack] shows the link back to the index (stacked layouts).
@@ -301,6 +303,11 @@ class _CalculatorScreenState extends ConsumerState<CalculatorScreen> {
             ),
             inputs: _inputsPane(s, texts),
             results: (context, compact) => _resultsPane(s, evaluation, compact),
+            chart: switch (_spec.chart) {
+              CalcChart.curve =>
+                CompoundingChart(s: s, result: evaluation.cells),
+              null => null,
+            },
           ),
         ],
       ),

@@ -32,6 +32,18 @@ abstract final class Metrics {
   /// Smallest size the hero figure scales down to.
   static const double heroMinSize = 20;
 
+  /// Height of a chart plot (Python comp canvas).
+  static const double chartHeight = 200;
+
+  /// Size of the chart tick labels and readout.
+  static const double chartTickSize = 12;
+
+  /// Width of the primary chart series.
+  static const double chartLine = 1.5;
+
+  /// Radius of the end and hover marks of a chart.
+  static const double chartDot = 4;
+
   /// How long the "copied" underline stays.
   static const Duration copiedMark = Duration(milliseconds: 600);
 
@@ -69,6 +81,9 @@ extension TraderStateColors on TraderColors {
 
   /// Fully transparent, the resting fill of a hoverable row.
   Color get clear => text.withValues(alpha: 0);
+
+  /// Chart gridlines: outline at 50% alpha.
+  Color get gridLine => outline.withValues(alpha: 0.5);
 
   /// Text selection fill.
   Color get selectionTint => accent.withValues(alpha: 0.3);
