@@ -97,15 +97,18 @@ class _CalculatorScreenState extends ConsumerState<CalculatorScreen> {
     return result == null ? fallback : s.resultLabel(result, i, fallback);
   }
 
-  /// Python `Page.copy`: the title, the filled inputs, `--`, then the results
-  /// as `Label: value` (core text; not applicable cells are skipped).
+  /// Copy results: the frame of Python `Page.copy` (the title, the filled
+  /// inputs, `--`, then the results) with the line format of docs/DESIGN.md
+  /// section 4.6: every label and value pair is `Label<TAB>Value`. Result
+  /// values are the core text (Western digits, original separators); not
+  /// applicable cells are skipped.
   String _copyText(S s, Map<String, String> texts, CalcCells? result) {
     final lines = <String>[s.calcTitle(widget.id)];
     for (final f in _spec.inputs) {
       final raw = (texts[f.key] ?? '').trim();
       if (raw.isEmpty) continue;
       final shown = f is ChoiceInput ? _optionLabel(s, f, raw) : raw;
-      lines.add('${_inputName(s, f)}: $shown');
+      lines.add('${_inputName(s, f)}\t$shown');
     }
     lines.add('--');
     if (result != null) {
@@ -113,7 +116,7 @@ class _CalculatorScreenState extends ConsumerState<CalculatorScreen> {
           i < _spec.outputs.length && i < result.cells.length;
           i++) {
         final text = result.cells[i].text;
-        if (text != '-') lines.add('${_outputLabel(s, result, i)}: $text');
+        if (text != '-') lines.add('${_outputLabel(s, result, i)}\t$text');
       }
     }
     return lines.join('\n');

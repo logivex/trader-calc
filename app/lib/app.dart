@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'features/calculators/calc_providers.dart';
 import 'features/settings/app_settings.dart';
 import 'l10n/strings.dart';
 import 'shell/adaptive_shell.dart';
@@ -28,6 +29,8 @@ class TraderCalcApp extends ConsumerWidget {
     final locale = ref.watch(localeProvider);
     final s = ref.watch(stringsProvider);
     final mode = ref.watch(themeModeProvider);
+    // A changed default reaches every calculator, also those not opened yet.
+    ref.watch(calcInputsRetargetProvider);
     return MaterialApp(
       title: s.appName,
       debugShowCheckedModeBanner: false,

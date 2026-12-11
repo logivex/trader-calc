@@ -113,6 +113,24 @@ class S {
   static const languageNameEn = 'English';
   static const languageNameFa = 'فارسی';
 
+  // Saved inputs and Reset all (Python SettingsPage "Reset all inputs" and
+  // App.reset_all, whose confirmation is an inline row here, not a dialog).
+  String get settingsInputs =>
+      _t('ورودی‌های ماشین‌حساب‌ها', 'Calculator inputs');
+  String get settingsInputsHint => _t(
+      'در این دستگاه ذخیره می‌شوند و در اجرای بعدی بازیابی می‌شوند.',
+      'Saved on this device and restored on the next start.');
+  String get resetInputs => _t('بازنشانی ورودی‌ها', 'Reset all inputs');
+  String get resetInputsConfirm => _t(
+      'ورودی‌های ذخیره‌شده‌ی همه‌ی ماشین‌حساب‌ها پاک شود؟ زبان، پوسته و '
+          'مقادیر پیش‌فرض می‌مانند.',
+      'Clear the saved inputs of every calculator? Language, theme and '
+          'defaults stay.');
+  String get resetConfirm => _t('بازنشانی', 'Reset');
+  String get cancelLabel => _t('انصراف', 'Cancel');
+  String get resetInputsDone =>
+      _t('همه‌ی ورودی‌ها بازنشانی شدند', 'All inputs reset');
+
   // Calculator screen (docs/DESIGN.md sections 6 and 12).
   String get copyResults => _t('کپی نتایج', 'Copy results');
   String get clearInputs => _t('پاک کردن', 'Clear');

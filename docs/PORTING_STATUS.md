@@ -31,7 +31,8 @@
 - [x] 28 screens: size, rr, scale, dca
 - [x] 29 screens: liq, fund, comp, dd
 - [x] 30 screens: kelly, fib, pivot
-- [ ] 31+ app layer
+- [x] 31 saved inputs, clear, copy results, reset all
+- [ ] 32+ app layer
 
 ## Notes for next phase
 
@@ -150,3 +151,8 @@
 - Kelly streak row: fallback label `kelly.out.streak`, with a result the core label (`kelly.streak_label`) via `S.resultLabel`; streak and n are marked optional (blank = 5 / 100 in the core). Shell and screen tests that tapped kelly for the placeholder now open its screen; the placeholder has a direct widget test with id mc.
 - Not built: fib price ladder and pivot chart (third column), the mc screen. Owner review: native fa for kelly.*, fib.*, pivot.*, choice.up/down; screenshots of the 4-option method choice at 360 px, the 12 fib rows and Persian fib captions.
 - flutter analyze/test NOT run by the author (no Flutter here); tests in calc_spec_test.dart and calculator_screen_test.dart (en and fa).
+- Phase 31: inputs are saved per calculator as one JSON object under `inputs_<id>` (calc_inputs_storage.dart: snapshot, restore, retarget, pure). `calcInputsProvider` restores on first build and saves on every change (set, Clear, retarget); opening writes nothing; a bad saved value is ignored per input. Mc, scientific and journal inputs are not covered yet.
+- `calcInputsRetargetProvider` (watched by TraderCalcApp, read by every controller) retargets all of `calcSpecs` when a default changes, also calculators not opened yet (Python only retargets live pages); `resetAllInputsProvider` runs Clear on every calculator. New screens with inputs must join both.
+- Copy results now follows DESIGN 4.6 as the phase prompt says: the Python frame (title, filled inputs, `--`, results, `-` skipped) with every label/value line `Label<TAB>Value` (closes the open item of phases 26-27). Owner: say if only the result lines are wanted.
+- Settings has a Reset all inputs row; asking replaces it in place with the question, Reset and Cancel (no dialog, no timer), then `All inputs reset`. Language, theme and defaults stay. Native fa review of settingsInputs*, resetInputs*, resetConfirm and cancelLabel.
+- flutter analyze/test NOT run by the author (no Flutter here); tests in input_state_test.dart; copy expectations in calculator_screen_test.dart are TAB now; settings_test and calc_defaults_test expect the Reset button.
