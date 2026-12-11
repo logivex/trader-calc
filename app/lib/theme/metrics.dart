@@ -45,6 +45,15 @@ abstract final class Metrics {
   /// Height of the empty risk / reward frame.
   static const double chartRrHeight = 112;
 
+  /// Height of the Fibonacci bar (Python `bh`, 24 px).
+  static const double chartLevelBar = 24;
+
+  /// How far a Fibonacci tick reaches beyond the bar (Python 4 px).
+  static const double chartTickExt = 4;
+
+  /// Height of the empty Fibonacci frame.
+  static const double chartFibHeight = 112;
+
   /// Shortest bar that is still drawn (Python `max(bw, 2)`).
   static const double chartBarMin = 2;
 

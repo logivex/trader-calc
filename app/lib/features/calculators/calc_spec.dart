@@ -71,8 +71,9 @@ final class ChoiceInput extends CalcInput {
 }
 
 /// The chart of a calculator screen: `curve` is Python `draw_curve`, `rr`
-/// `draw_rr`, `liq` `draw_liq` and `dd` `draw_dd`.
-enum CalcChart { curve, rr, liq, dd }
+/// `draw_rr`, `liq` `draw_liq`, `dd` `draw_dd`, `fib` `draw_fib` and `pivot`
+/// `draw_pivot`.
+enum CalcChart { curve, rr, liq, dd, fib, pivot }
 
 /// One calculator screen.
 class CalcSpec {
@@ -511,6 +512,7 @@ const CalcSpec fibSpec = CalcSpec(
     'fib.out.10',
     'fib.out.11',
   ],
+  chart: CalcChart.fib,
 );
 
 /// Pivot points. Pivot (PP) is the hero (6). No emphasis: R1 to R3 are always
@@ -542,6 +544,7 @@ const CalcSpec pivotSpec = CalcSpec(
     'pivot.out.range',
   ],
   hero: 6,
+  chart: CalcChart.pivot,
 );
 
 /// Calculators that have a screen, by core id. Add each spec here as its

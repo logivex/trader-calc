@@ -298,19 +298,18 @@ void main() {
     });
   });
 
-  test('only comp, rr, liq and dd have a chart', () {
+  test('rr, liq and dd have their chart (fib and pivot: level_charts_test)',
+      () {
     expect(
       {
         for (final e in calcSpecs.entries)
           if (e.value.chart != null) e.key: e.value.chart,
       },
-      {
-        'comp': CalcChart.curve,
-        'rr': CalcChart.rr,
-        'liq': CalcChart.liq,
-        'dd': CalcChart.dd,
-      },
+      containsPair('rr', CalcChart.rr),
     );
+    expect(calcSpecs['liq']!.chart, CalcChart.liq);
+    expect(calcSpecs['dd']!.chart, CalcChart.dd);
+    expect(calcSpecs['comp']!.chart, CalcChart.curve);
   });
 
   for (final locale in _locales) {
