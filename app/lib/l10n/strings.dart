@@ -147,6 +147,25 @@ class S {
   String chartReadout(int n, String value) => _t(
       '${chartPeriod(n)}:  \u2066$value\u2069', '${chartPeriod(n)}:  $value');
 
+  // Risk charts (Python `draw_rr`, `draw_dd`, `draw_liq`). Sentence case, not
+  // the Python upper case (docs/DESIGN.md section 11). Glossary: Stop loss,
+  // Entry, Target.
+  String get chartRrTitle => _t('حد ضرر، ورود و هدف', 'Stop, entry and target');
+  String get chartDdTitle =>
+      _t('سود لازم بعد از هر دراودان', 'Gain needed after a drawdown');
+  String get chartLiqTitle =>
+      _t('فاصله‌ی لیکوئید در هر اهرم', 'Liquidation distance by leverage');
+  String get chartStop => _t('حد ضرر', 'Stop');
+  String get chartEntry => _t('ورود', 'Entry');
+  String get chartTarget => _t('هدف', 'Target');
+  String get chartYou => _t('شما', 'You');
+
+  /// The `1R` mark inside the risk side of the risk / reward bar.
+  String get chartOneR => '1R';
+
+  /// Reward side of the bar: `2.50R` (the number is a core-style text).
+  String chartRewardR(String value) => '${value}R';
+
   /// Separator of the label list in `page.enter`.
   String get listSeparator => _t('، ', ', ');
 

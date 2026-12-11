@@ -70,8 +70,9 @@ final class ChoiceInput extends CalcInput {
   bool accepts(String value) => options.any((o) => o.value == value);
 }
 
-/// The chart of a calculator screen; `curve` is Python `draw_curve`.
-enum CalcChart { curve }
+/// The chart of a calculator screen: `curve` is Python `draw_curve`, `rr`
+/// `draw_rr`, `liq` `draw_liq` and `dd` `draw_dd`.
+enum CalcChart { curve, rr, liq, dd }
 
 /// One calculator screen.
 class CalcSpec {
@@ -254,6 +255,7 @@ const CalcSpec rrSpec = CalcSpec(
   ],
   hero: 0,
   emphasis: [4],
+  chart: CalcChart.rr,
 );
 
 /// Scale out. Emphasis: Blended R (6): its tone turns neg when fees eat the
@@ -361,6 +363,7 @@ const CalcSpec liqSpec = CalcSpec(
     'liq.out.loss',
   ],
   hero: 0,
+  chart: CalcChart.liq,
 );
 
 /// Funding cost. Emphasis: % of margin (5), what the funding does to the
@@ -437,6 +440,7 @@ const CalcSpec ddSpec = CalcSpec(
     'dd.out.multiple',
   ],
   hero: 1,
+  chart: CalcChart.dd,
 );
 
 /// Edge and Kelly. Emphasis: Expectancy (R) (2, its tone follows the sign of

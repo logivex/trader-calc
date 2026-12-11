@@ -291,7 +291,7 @@ void main() {
   }
 
   testWidgets('a calculator without a chart has no frame', (tester) async {
-    await _pumpScreen(tester, const Locale('en'), id: 'dd');
+    await _pumpScreen(tester, const Locale('en'), id: 'kelly');
     expect(find.byType(ChartFrame), findsNothing);
   });
 }
