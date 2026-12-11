@@ -254,7 +254,8 @@ void main() {
       await _pump(tester, MemoryKeyValueStore());
       await _openSettings(tester, _en, 1280);
 
-      expect(find.byType(SettingRow), findsNWidgets(2));
+      // Language, theme and the saved inputs (Reset all inputs).
+      expect(find.byType(SettingRow), findsNWidgets(3));
       expect(find.text(_en.settingsLanguage), findsOneWidget);
       expect(find.text(_en.settingsTheme), findsOneWidget);
       // Both language names in their own script, in English and in Persian.
@@ -262,8 +263,9 @@ void main() {
       expect(find.text('فارسی'), findsOneWidget);
       expect(find.text(_en.themeDark), findsOneWidget);
       expect(find.text(_en.themeLight), findsOneWidget);
-      // No Save button.
-      expect(find.byType(TraderTextButton), findsNothing);
+      // No Save button: the only text button is Reset all inputs.
+      expect(find.byType(TraderTextButton), findsOneWidget);
+      expect(find.text(_en.resetInputs), findsOneWidget);
 
       final c = tester.element(find.byType(SettingsScreen)).colors;
       Color? colorOf(String text) =>

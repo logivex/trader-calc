@@ -5,19 +5,31 @@ import 'package:trader_core/trader_core.dart';
 import '../../app.dart';
 import '../../l10n/strings.dart';
 import '../../shell/workspace.dart';
+import '../../theme/metrics.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
 import '../../widgets/widgets.dart';
+import '../calculators/calc_providers.dart';
 import 'app_settings.dart';
 
+/// Where the Reset all inputs row is: the button, the inline question with
+/// its two buttons (no dialog), or the line saying it was done.
+enum _ResetStep { idle, confirm, done }
+
 /// Settings: language, theme and the calculator defaults (docs/DESIGN.md
-/// section 6, SettingRow and NumberField). Every change applies at once and
-/// is saved; there is no Save button.
+/// section 6, SettingRow and NumberField), and Reset all inputs. Every change
+/// applies at once and is saved; there is no Save button.
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
   static const languageRowKey = ValueKey<String>('setting-language');
   static const themeRowKey = ValueKey<String>('setting-theme');
+
+  /// The Reset all inputs row, in each of its three steps.
+  static const resetRowKey = ValueKey<String>('setting-reset');
+  static const resetKey = ValueKey<String>('reset-inputs');
+  static const resetConfirmKey = ValueKey<String>('reset-confirm');
+  static const resetCancelKey = ValueKey<String>('reset-cancel');
 
   /// Key of the NumberField of a default (`setting-default-fee`, ...).
   static ValueKey<String> defaultFieldKey(CalcDefault key) =>
@@ -32,6 +44,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   /// was typed, also when the text is ignored; they start from the saved
   /// value, shown with `:g` formatting as Python `dflt` does.
   late final Map<CalcDefault, TextEditingController> _fields;
+
+  _ResetStep _resetStep = _ResetStep.idle;
+  final FocusNode _resetFocus = FocusNode(debugLabel: 'reset-inputs');
 
   @override
   void initState() {
@@ -48,7 +63,89 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     for (final c in _fields.values) {
       c.dispose();
     }
+    _resetFocus.dispose();
     super.dispose();
+  }
+
+  /// Gives the focus back to the Reset button once it is in the tree again.
+  void _focusReset() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _resetFocus.requestFocus();
+    });
+  }
+
+  void _askReset() => setState(() => _resetStep = _ResetStep.confirm);
+
+  void _cancelReset() {
+    setState(() => _resetStep = _ResetStep.idle);
+    _focusReset();
+  }
+
+  /// Python `App.reset_all`: every calculator back to its defaults, and the
+  /// saved inputs with them.
+  void _confirmReset() {
+    ref.read(resetAllInputsProvider)();
+    setState(() => _resetStep = _ResetStep.done);
+    _focusReset();
+  }
+
+  /// One row of the same look as the others. Asking replaces it with the
+  /// question and its two text buttons in place (no dialog); the default
+  /// focus is on Cancel.
+  Widget _resetRow(S s) {
+    if (_resetStep == _ResetStep.confirm) {
+      final c = context.colors;
+      return Container(
+        key: SettingsScreen.resetRowKey,
+        constraints: BoxConstraints(minHeight: Metrics.rowHeight(context)),
+        padding: const EdgeInsets.symmetric(vertical: Gap.xs),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(color: c.outline, width: Metrics.hairline),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              s.resetInputsConfirm,
+              style: context.type.body.copyWith(color: c.warn),
+            ),
+            const SizedBox(height: Gap.xs),
+            Wrap(
+              spacing: Gap.sm,
+              runSpacing: Gap.xs,
+              children: [
+                TraderTextButton(
+                  key: SettingsScreen.resetConfirmKey,
+                  label: s.resetConfirm,
+                  onPressed: _confirmReset,
+                ),
+                TraderTextButton(
+                  key: SettingsScreen.resetCancelKey,
+                  label: s.cancelLabel,
+                  autofocus: true,
+                  onPressed: _cancelReset,
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+    return SettingRow(
+      key: SettingsScreen.resetRowKey,
+      label: s.settingsInputs,
+      description: _resetStep == _ResetStep.done
+          ? s.resetInputsDone
+          : s.settingsInputsHint,
+      control: TraderTextButton(
+        key: SettingsScreen.resetKey,
+        label: s.resetInputs,
+        focusNode: _resetFocus,
+        onPressed: _askReset,
+      ),
+    );
   }
 
   @override
@@ -118,6 +215,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           const SizedBox(height: Gap.xs),
           Text(s.settingsDefaultsHint, style: type.caption),
+          const SizedBox(height: Gap.lg),
+          _resetRow(s),
         ],
       ),
     );

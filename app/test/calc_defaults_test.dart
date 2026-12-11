@@ -523,8 +523,9 @@ void main() {
       expect(_text(tester, CalcDefault.lev), '10');
       expect(_text(tester, CalcDefault.risk), '1');
       expect(_text(tester, CalcDefault.mmr), '0.5');
-      // Still no Save button.
-      expect(find.byType(TraderTextButton), findsNothing);
+      // Still no Save button: the only text button is Reset all inputs.
+      expect(find.byType(TraderTextButton), findsOneWidget);
+      expect(find.text(_en.resetInputs), findsOneWidget);
     });
 
     testWidgets('shows the four defaults in Persian', (tester) async {
