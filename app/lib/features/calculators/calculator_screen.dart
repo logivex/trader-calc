@@ -17,6 +17,7 @@ import 'calc_layout.dart';
 import 'calc_providers.dart';
 import 'calc_spec.dart';
 import 'compounding_chart.dart';
+import 'level_charts.dart';
 import 'risk_charts.dart';
 
 /// A calculator screen driven by a [CalcSpec]: the inputs, the live result
@@ -310,6 +311,8 @@ class _CalculatorScreenState extends ConsumerState<CalculatorScreen> {
               CalcChart.rr => RiskRewardChart(s: s, result: evaluation.cells),
               CalcChart.liq => LiquidationChart(s: s, result: evaluation.cells),
               CalcChart.dd => DrawdownChart(s: s, result: evaluation.cells),
+              CalcChart.fib => FibonacciChart(s: s, result: evaluation.cells),
+              CalcChart.pivot => PivotChart(s: s, result: evaluation.cells),
               null => null,
             },
           ),

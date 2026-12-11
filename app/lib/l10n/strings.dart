@@ -166,6 +166,15 @@ class S {
   /// Reward side of the bar: `2.50R` (the number is a core-style text).
   String chartRewardR(String value) => '${value}R';
 
+  // Level charts (Python `draw_fib`, `draw_pivot`). The swing captions reuse
+  // the input labels (`fib.in.high`, `fib.in.low`). OTE stays Latin and is
+  // isolated in Persian text (docs/DESIGN.md section 10).
+  String get chartFibTitle => _t('سطوح فیبوناچی', 'Fibonacci levels');
+  String get chartPivotTitle =>
+      _t('سطوح حمایت و مقاومت', 'Support and resistance levels');
+  String get chartOteZone => _t('ناحیه‌ی \u2066OTE\u2069', 'OTE zone');
+  String get chartNow => _t('اکنون', 'Now');
+
   /// Separator of the label list in `page.enter`.
   String get listSeparator => _t('، ', ', ');
 

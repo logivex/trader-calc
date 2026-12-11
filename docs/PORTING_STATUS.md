@@ -34,7 +34,8 @@
 - [x] 31 saved inputs, clear, copy results, reset all
 - [x] 32 chart frame and compounding curve
 - [x] 33 charts: rr, dd, liq
-- [ ] 34+ app layer
+- [x] 34 charts: fib and pivot ladders
+- [ ] 35+ app layer
 
 ## Notes for next phase
 
@@ -166,3 +167,7 @@
 - Look follows DESIGN, not Python: sentence case words (Stop, Entry, Target, You), reference bars textDim, the user's row accent (dd gain pos, liq text neg), rr sides are filled neg/pos bars. Python behaviour kept: dd always shows the nine references (10% to 90%) even without a result; liq and rr show the empty frame. dd scale is Python's 900% gain and only grows for a drawdown above 90%.
 - Still open: pivot and mc charts, fib ladder, journal equity. Owner: screenshots of rr, liq, dd at 3 widths in en/fa (in-bar `1R` / `2.00R` text hides when its side is too narrow).
 - flutter analyze/test NOT run by the author (no Flutter here); Python mirror matched the reference draw_dd/draw_liq formulas on 8000 random cases; tests in test/risk_charts_test.dart, chart_test.dart now uses kelly for 'no chart'.
+- Phase 34: `FibonacciChart` and `PivotChart` (features/calculators/level_charts.dart) are `CalcChart.fib|pivot`; numbers and label placement are pure in `level_chart_data.dart` (`FibChartData`, `PivotChartData`, `stackLabels`, `spreadLabels`). A missing or non-finite ctx gives the empty frame (`chartEmpty`). Python `draw_fib` is a horizontal ratio bar (not a vertical ladder) and is ported as such; `draw_pivot` is the vertical ladder.
+- Look follows DESIGN, not Python: pivot lines are textDim with PP accent and 2 px (core tones R pos / S neg are constant and not read; no dash); fib OTE zone warn (like the core tone), NOW marker accent (a rule, no triangle). Labels are 12 px, so colliding labels go to a second row (fib) or move apart (pivot; the line stays at its price). Row heights are MEASURED (`_lineHeight`): Flutter renders 12 px at 1.4 as 17 px, not 16.8, and computed rows made adjacent labels touch. New keys chartFibTitle, chartPivotTitle, chartOteZone, chartNow need native fa review; swing captions reuse `fib.in.high|low`.
+- Still open: mc chart, journal equity. Owner: screenshots of fib and pivot at 3 widths in en/fa (long prices, Camarilla, current price outside the swing).
+- Owner ran phase 34 once: 5 failures (all the 16.8 vs 17 px line height) fixed in this version; not re-run by the author (no Flutter here). Tests in test/level_charts_test.dart, risk_charts_test.dart lost its "only these have a chart" list (now in level_charts_test.dart).
