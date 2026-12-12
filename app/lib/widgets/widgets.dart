@@ -1,5 +1,6 @@
 export 'chart_frame.dart';
 export 'chart_scale.dart';
+export 'digit_style.dart';
 export 'loading_line.dart';
 export 'nav_target.dart';
 export 'number_field.dart';

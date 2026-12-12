@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:trader_core/trader_core.dart';
 
+import '../l10n/persian_digits.dart';
 import '../l10n/strings.dart';
 import '../theme/metrics.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
+import 'digit_style.dart';
 import 'number_parts.dart';
 
 /// A core cell ready to show: [core] is what gets copied, [words] is the
@@ -27,6 +29,12 @@ class ResultValue {
   final String? words;
 
   NumberParts? get parts => words == null ? NumberParts.tryParse(core) : null;
+
+  /// [parts] as they are drawn: with Persian digits when [persian] is true.
+  NumberParts? partsFor(bool persian) {
+    final p = parts;
+    return p == null || !persian ? p : p.persian();
+  }
 }
 
 double _width(BuildContext context, String text, TextStyle style) {
@@ -57,16 +65,21 @@ class DecimalColumn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = _valueStyle(context);
+    final persian = DigitStyle.persianOf(context);
     var head = 0.0;
     var fraction = 0.0;
     for (final v in values) {
-      final p = v.parts;
+      final p = v.partsFor(persian);
       if (p == null) continue;
       head = math.max(head, _width(context, p.head, style));
       fraction = math.max(fraction, _width(context, p.fraction, style));
     }
     // Cap: 8 decimals plus the point.
-    fraction = math.min(fraction, _width(context, '.00000000', style));
+    const cap = '.00000000';
+    fraction = math.min(
+      fraction,
+      _width(context, persian ? persianNumber(cap) : cap, style),
+    );
     return _Slots(head: head, fraction: fraction, child: child);
   }
 }
@@ -200,7 +213,7 @@ class ResultRow extends StatelessWidget {
             ? c.tone(v.tone)
             : c.text;
     final slots = context.dependOnInheritedWidgetOfExactType<_Slots>();
-    final p = v?.parts;
+    final p = v?.partsFor(DigitStyle.persianOf(context));
     final suffixSlot = _width(context, '00', style);
     final fraction = slots?.fraction ?? 0.0;
     final split = p != null &&
@@ -241,7 +254,11 @@ class ResultRow extends StatelessWidget {
       // slots: plain text that wraps and is never truncated.
       final words = v?.words;
       content = Text(
-        words ?? (v == null ? emptyDash : p?.display ?? plainDisplay(v.core)),
+        words != null
+            ? context.digits(words)
+            : v == null
+                ? emptyDash
+                : p?.display ?? context.digits(plainDisplay(v.core)),
         textAlign: TextAlign.right,
         textDirection: words == null ? TextDirection.ltr : null,
         style:
@@ -287,7 +304,7 @@ class ResultRow extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  label,
+                  context.digits(label),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: context.type.body.copyWith(color: c.textDim),
@@ -335,9 +352,12 @@ class HeroFigure extends StatelessWidget {
         : type.display;
     final v = value;
     final words = v?.words;
-    final p = v?.parts;
-    final text =
-        v == null ? emptyDash : words ?? p?.display ?? plainDisplay(v.core);
+    final p = v?.partsFor(DigitStyle.persianOf(context));
+    final text = v == null
+        ? emptyDash
+        : words != null
+            ? context.digits(words)
+            : p?.display ?? context.digits(plainDisplay(v.core));
     final color = v == null || v.core == '-'
         ? c.textDim
         : v.tone == Tone.neu
@@ -352,7 +372,7 @@ class HeroFigure extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(label, style: type.caption),
+          Text(context.digits(label), style: type.caption),
           ConstrainedBox(
             constraints: BoxConstraints(
               minHeight:
@@ -422,7 +442,7 @@ class VerdictLine extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: Gap.sm),
       child: Text(
-        line,
+        context.digits(line),
         style: context.type.body.copyWith(color: context.colors.tone(tone)),
       ),
     );

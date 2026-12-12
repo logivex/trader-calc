@@ -7,6 +7,7 @@ import 'features/settings/app_settings.dart';
 import 'l10n/strings.dart';
 import 'shell/adaptive_shell.dart';
 import 'theme/app_theme.dart';
+import 'widgets/digit_style.dart';
 
 /// Locale of the chosen language ([settingsProvider]): English until the user
 /// picks Persian in Settings, then Persian on every start.
@@ -29,6 +30,7 @@ class TraderCalcApp extends ConsumerWidget {
     final locale = ref.watch(localeProvider);
     final s = ref.watch(stringsProvider);
     final mode = ref.watch(themeModeProvider);
+    final persianDigits = ref.watch(persianDigitsProvider);
     // A changed default reaches every calculator, also those not opened yet.
     ref.watch(calcInputsRetargetProvider);
     return MaterialApp(
@@ -42,6 +44,12 @@ class TraderCalcApp extends ConsumerWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       themeMode: mode,
+      // Above the navigator, so every screen and overlay draws its results
+      // with the chosen digits.
+      builder: (context, child) => DigitStyle(
+        persian: persianDigits,
+        child: child ?? const SizedBox.shrink(),
+      ),
       theme: buildTheme(Brightness.light, locale),
       darkTheme: buildTheme(Brightness.dark, locale),
       home: const AdaptiveShell(),
