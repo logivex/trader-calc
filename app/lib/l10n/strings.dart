@@ -192,6 +192,31 @@ class S {
           '\u20665-95%\u2069:  \u2066$low\u2069 تا \u2066$high\u2069',
       '${chartTrade(n)}:  median $median\n5-95%:  $low  to  $high');
 
+  // Scientific calculator (Python `CalcPage`; docs/DESIGN.md sections 6, 9, 10
+  // and 12). The keys, DEG / RAD / INV and the function names are notation
+  // and stay Latin in both languages, so only the words around them are here.
+  // Numbers and Latin examples inside Persian text are isolated with LRI / PDI.
+  String get sciSubtitle => _t(
+      'ماشین‌حساب علمی با پیش‌نمایش زنده، حافظه و تاریخچه. عبارت‌هایی مثل '
+          '\u2066200 + 10%\u2069 یا \u20662pi\u2069 را امتحان کنید.',
+      'Scientific calculator with live preview, memory and history. '
+          'Try 200 + 10% or 2pi.');
+  String get sciExpression => _t('عبارت', 'Expression');
+  String get sciHistory => _t('تاریخچه', 'History');
+  String get sciHistoryHint => _t(
+      'روی یک عبارت بزنید تا دوباره بارگذاری شود و روی یک نتیجه بزنید تا '
+          'دوباره استفاده شود. با کلیدهای بالا و پایین عبارت‌های قبلی را '
+          'بازیابی کنید.',
+      'Tap or click an expression to reload it, a result to reuse it. '
+          'Up and Down recall earlier ones.');
+  String get sciHistoryEmpty => _t(
+      'هنوز محاسبه‌ای انجام نشده است. نتیجه‌ها اینجا نمایش داده می‌شوند.',
+      'No calculations yet. Results appear here.');
+  String get copyResult => _t('کپی نتیجه', 'Copy result');
+  String get sciNothingToCopy => _t('چیزی برای کپی نیست', 'Nothing to copy');
+  String get sciBackspace => _t('حذف', 'Backspace');
+  String get sciEquals => _t('مساوی', 'Equals');
+
   /// Separator of the label list in `page.enter`.
   String get listSeparator => _t('، ', ', ');
 
