@@ -119,13 +119,22 @@ class _SpyStore extends MemoryKeyValueStore {
   }
 }
 
+/// A container with the simulator open: it listens to the result the way the
+/// screen watches it, so the providers exist (a container alone is lazy).
 ProviderContainer _container(_ManualRunner runner, [KeyValueStore? store]) =>
     ProviderContainer(
       overrides: [
         calcRunnerProvider.overrideWithValue(runner.call),
         keyValueStoreProvider.overrideWithValue(store ?? MemoryKeyValueStore()),
       ],
-    );
+    )..listen(calcEvaluationProvider(monteCarloId), (_, __) {});
+
+/// Disposes [c], then lets the zero-length timer fire that Riverpod uses to
+/// schedule a refresh when there is no widget tree.
+Future<void> _close(WidgetTester tester, ProviderContainer c) async {
+  c.dispose();
+  await tester.pump(Duration.zero);
+}
 
 CalcEvaluation _eval(ProviderContainer c) =>
     c.read(calcEvaluationProvider(monteCarloId));
@@ -459,7 +468,7 @@ void main() {
       await tester.pump();
       expect(_eval(c).calculating, isFalse);
       expect(_eval(c).cells!.cells, hasLength(8));
-      c.dispose();
+      await _close(tester, c);
     });
 
     testWidgets('a change waits 220 ms and drops the old result at once',
@@ -488,7 +497,7 @@ void main() {
       expect(_eval(c).calculating, isFalse);
       // wr 50 and R:R 2 give +0.50R (wr 45 gave +0.35R).
       expect(_eval(c).cells!.cells[7].text, '+0.50R');
-      c.dispose();
+      await _close(tester, c);
     });
 
     testWidgets('every change restarts the wait', (tester) async {
@@ -511,7 +520,7 @@ void main() {
       expect(runner.calls[1]['wr'], 47.0);
       runner.release(1);
       await tester.pump();
-      c.dispose();
+      await _close(tester, c);
     });
 
     testWidgets('a result that arrives after a newer change is discarded',
@@ -534,7 +543,7 @@ void main() {
       runner.release(1);
       await tester.pump();
       expect(_eval(c).cells!.cells[7].text, '+0.50R');
-      c.dispose();
+      await _close(tester, c);
     });
 
     testWidgets(
@@ -561,7 +570,7 @@ void main() {
       runner.release(1);
       await tester.pump();
       expect(_eval(c).cells!.cells[7].text, '+0.20R');
-      c.dispose();
+      await _close(tester, c);
     });
 
     testWidgets('an invalid number blanks at once and nothing runs',
@@ -581,7 +590,7 @@ void main() {
       expect(_eval(c).invalid, {'wr'});
       expect(_eval(c).cells, isNull);
       expect(runner.calls, hasLength(1));
-      c.dispose();
+      await _close(tester, c);
     });
 
     testWidgets('a missing required input blanks it, a blank seed runs',
@@ -610,7 +619,7 @@ void main() {
       runner.release(1);
       await tester.pump();
       expect(_eval(c).cells, isNotNull);
-      c.dispose();
+      await _close(tester, c);
     });
 
     testWidgets('a core message is the outcome, not a result', (tester) async {
@@ -630,7 +639,7 @@ void main() {
       expect(e.calculating, isFalse);
       expect(e.cells, isNull);
       expect((e.outcome! as CalcMessage).msg, const Msg('mc.check'));
-      c.dispose();
+      await _close(tester, c);
     });
 
     testWidgets('Clear starts a run with the defaults', (tester) async {
@@ -652,7 +661,7 @@ void main() {
       await _afterDebounce(tester);
       expect(runner.calls, hasLength(3));
       expect(runner.calls[2]['wr'], 45.0);
-      c.dispose();
+      await _close(tester, c);
     });
 
     testWidgets('disposing while it runs is safe', (tester) async {
@@ -687,7 +696,7 @@ void main() {
       expect(_en.noticeText(e.outcome!), _en.msg(const Msg('page.raised')));
       // The failure is reported, not swallowed.
       expect(tester.takeException(), isA<StateError>());
-      c.dispose();
+      await _close(tester, c);
     });
   });
 
