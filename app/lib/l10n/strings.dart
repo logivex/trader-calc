@@ -137,6 +137,9 @@ class S {
   String get copiedLabel => _t('کپی شد', 'Copied');
   String get optionalHint => _t('اختیاری', 'optional');
 
+  /// Loading state of a heavy calculation (docs/DESIGN.md sections 8, 12).
+  String get calculating => _t('در حال محاسبه…', 'Calculating…');
+
   // Charts (docs/DESIGN.md sections 6, 10 and 12; Python `placeholder`,
   // `draw_curve`). Numbers inside Persian text are isolated with LRI / PDI.
   String get chartEmpty => _t('با ورودی‌های معتبر، نمودار نمایش داده می‌شود',
@@ -197,6 +200,7 @@ class S {
     'kelly': 'کلی و لبه‌ی آماری',
     'fib': 'فیبوناچی',
     'pivot': 'پیوت پوینت',
+    'mc': 'مونت‌کارلو',
   };
 
   static const _calcEn = {
@@ -213,5 +217,6 @@ class S {
     'kelly': 'Kelly & edge',
     'fib': 'Fibonacci',
     'pivot': 'Pivot points',
+    'mc': 'Monte Carlo',
   };
 }

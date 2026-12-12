@@ -85,6 +85,7 @@ class CalcSpec {
     this.hero,
     this.emphasis = const [],
     this.chart,
+    this.slow = false,
   });
 
   /// Core id (`calculators` map key) and prefix of the text keys.
@@ -108,6 +109,11 @@ class CalcSpec {
 
   /// Chart pane; null when the screen has none.
   final CalcChart? chart;
+
+  /// Python `slow=True`: a heavy calculation. It runs off the UI thread, waits
+  /// until typing pauses (`slowDebounce`) and shows the loading state
+  /// (docs/DESIGN.md section 8) instead of a result that is out of date.
+  final bool slow;
 
   /// Texts the inputs start with, by key.
   Map<String, String> initialTexts(Settings s) => {
@@ -547,6 +553,46 @@ const CalcSpec pivotSpec = CalcSpec(
   chart: CalcChart.pivot,
 );
 
+/// Core id of the Monte Carlo simulator (`runMonteCarlo`; it is not one of
+/// the 13 calculators of the `calculators` map).
+const String monteCarloId = 'mc';
+
+/// Monte Carlo (Python `c_mc`, `slow=True`), the screen of the Simulator
+/// section. Median final balance is the hero (0). Emphasis: Bad luck (1, its
+/// tone says whether the 5th percentile ends below the start), Chance of
+/// drawdown (4, warn above 10%) and Expectancy (7, signed). The hero and
+/// these three are the colour budget with the verdict; left neutral: Good luck
+/// (mostly pos), Chance of profit (always acc) and the two drawdown depths
+/// (always neg) - constant tones in the core. Seed is optional (blank is 0 in
+/// the core); the other defaults are the Python ones (risk follows Settings).
+const CalcSpec mcSpec = CalcSpec(
+  id: monteCarloId,
+  inputs: [
+    NumberInput('start', 'mc.in.start', defaultText: '10000'),
+    NumberInput('wr', 'mc.in.wr', unit: '%', defaultText: '45'),
+    NumberInput('rr', 'mc.in.rr', defaultText: '2'),
+    NumberInput('risk', 'mc.in.risk', unit: '%', defaultText: '@risk'),
+    NumberInput('n', 'mc.in.n', defaultText: '100'),
+    NumberInput('sims', 'mc.in.sims', defaultText: '300'),
+    NumberInput('dd', 'mc.in.dd', unit: '%', defaultText: '20'),
+    NumberInput('seed', 'mc.in.seed', defaultText: '7', optional: true),
+  ],
+  requiredKeys: ['start', 'wr', 'rr', 'risk', 'n', 'sims', 'dd'],
+  outputs: [
+    'mc.out.median',
+    'mc.out.bad',
+    'mc.out.good',
+    'mc.out.profit',
+    'mc.out.dd',
+    'mc.out.typical',
+    'mc.out.worst',
+    'mc.out.exp',
+  ],
+  hero: 0,
+  emphasis: [1, 4, 7],
+  slow: true,
+);
+
 /// Calculators that have a screen, by core id. Add each spec here as its
 /// phase lands; ids without a spec keep the placeholder.
 const Map<String, CalcSpec> calcSpecs = {
@@ -563,4 +609,16 @@ const Map<String, CalcSpec> calcSpecs = {
   'kelly': kellySpec,
   'fib': fibSpec,
   'pivot': pivotSpec,
+};
+
+/// Screens of the Simulator section, by core id (not in the index of 13).
+const Map<String, CalcSpec> simulatorSpecs = {
+  monteCarloId: mcSpec,
+};
+
+/// Every spec with inputs that are saved, retargeted when a default changes
+/// and cleared by Reset all: the calculators and the simulator.
+const Map<String, CalcSpec> screenSpecs = {
+  ...calcSpecs,
+  ...simulatorSpecs,
 };

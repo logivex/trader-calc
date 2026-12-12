@@ -35,7 +35,8 @@
 - [x] 32 chart frame and compounding curve
 - [x] 33 charts: rr, dd, liq
 - [x] 34 charts: fib and pivot ladders
-- [ ] 35+ app layer
+- [x] 35 monte carlo screen
+- [ ] 36+ app layer
 
 ## Notes for next phase
 
@@ -171,3 +172,8 @@
 - Look follows DESIGN, not Python: pivot lines are textDim with PP accent and 2 px (core tones R pos / S neg are constant and not read; no dash); fib OTE zone warn (like the core tone), NOW marker accent (a rule, no triangle). Labels are 12 px, so colliding labels go to a second row (fib) or move apart (pivot; the line stays at its price). Row heights are MEASURED (`_lineHeight`): Flutter renders 12 px at 1.4 as 17 px, not 16.8, and computed rows made adjacent labels touch. New keys chartFibTitle, chartPivotTitle, chartOteZone, chartNow need native fa review; swing captions reuse `fib.in.high|low`.
 - Still open: mc chart, journal equity. Owner: screenshots of fib and pivot at 3 widths in en/fa (long prices, Camarilla, current price outside the swing).
 - Owner ran phase 34 once: 5 failures (all the 16.8 vs 17 px line height) fixed in this version; not re-run by the author (no Flutter here). Tests in test/level_charts_test.dart, risk_charts_test.dart lost its "only these have a chart" list (now in level_charts_test.dart).
+- Phase 35: Monte Carlo is `mcSpec` (`slow: true`, hero 0, emphasis [1, 4, 7]) in `simulatorSpecs`; `screenSpecs` = `calcSpecs` (still the 13) + simulator and is what saved inputs, retarget and Reset all use; the Simulator section opens `CalculatorScreen('mc')` (no index row). `mc.sub` keeps the Python text ('Thousands of...', default is 300 runs).
+- `SlowCalcController` (calc_providers.dart): opening runs at once; a change blanks the result, shows `Calculating…` plus `LoadingLine`, waits `slowDebounce` (220 ms), then runs via `calcRunnerProvider` (default `runCalcOffThread` = Isolate.run, native only); a generation counter drops late answers; invalid or missing inputs blank at once with no run.
+- Tests with a pending run must `pump`, not `pumpAndSettle` (the line repeats); widget tests that reach the Simulator override `calcRunnerProvider` (shell_test `_runNow`). New tests: test/monte_carlo_test.dart.
+- Not built: Python `draw_fan` chart (not in the phase prompt; the loading state has no chart to blank yet) and journal equity. Owner: screenshots of mc at 3 widths in en/fa, emphasis list, native fa review of mc.* and `calculating`.
+- flutter analyze/test NOT run by the author (no Flutter here); the mc spec was checked against the Python `PAGES` entry with a throwaway script.

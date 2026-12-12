@@ -72,6 +72,12 @@ abstract final class Metrics {
   /// How long the "copied" underline stays.
   static const Duration copiedMark = Duration(milliseconds: 600);
 
+  /// One sweep of the indeterminate loading line (docs/DESIGN.md section 8).
+  static const Duration loadingSweep = Duration(milliseconds: 1200);
+
+  /// Share of the loading line the moving accent mark covers.
+  static const double loadingMark = 0.3;
+
   /// Screen change: fade only (docs/DESIGN.md section 3.3: 150 to 250 ms).
   static const Duration screenFade = Duration(milliseconds: 200);
 
