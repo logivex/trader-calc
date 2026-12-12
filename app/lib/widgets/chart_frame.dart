@@ -29,6 +29,10 @@ class ChartMark {
   final bool accent;
 }
 
+/// Colour of the dot at the end of the series: accent, or pos / neg where the
+/// last value itself means profit or loss (docs/DESIGN.md C1).
+enum ChartDotTone { accent, pos, neg }
+
 /// The series of a [ChartFrame] and the texts that belong to it. The texts are
 /// already localised by the caller.
 class ChartData {
@@ -41,6 +45,7 @@ class ChartData {
     this.reference,
     this.marks,
     this.endDot = true,
+    this.endDotTone = ChartDotTone.accent,
   });
 
   /// One value per step, drawn left to right.
@@ -65,6 +70,9 @@ class ChartData {
 
   /// Whether the last point of the series has a dot.
   final bool endDot;
+
+  /// Colour of that dot.
+  final ChartDotTone endDotTone;
 }
 
 /// ChartFrame of docs/DESIGN.md section 6: a caption title, hairline axes and
@@ -394,7 +402,12 @@ class _FramePainter extends CustomPainter {
       canvas.drawCircle(
         at(values.length - 1),
         Metrics.chartDot,
-        Paint()..color = colors.accent,
+        Paint()
+          ..color = switch (data.endDotTone) {
+            ChartDotTone.accent => colors.accent,
+            ChartDotTone.pos => colors.pos,
+            ChartDotTone.neg => colors.neg,
+          },
       );
     }
     final marks = data.marks;

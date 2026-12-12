@@ -192,6 +192,46 @@ class S {
           '\u20665-95%\u2069:  \u2066$low\u2069 تا \u2066$high\u2069',
       '${chartTrade(n)}:  median $median\n5-95%:  $low  to  $high');
 
+  // Journal stats and equity curve (Python `JournalPage.refresh`,
+  // `draw_equity`). Numbers inside Persian text are isolated with LRI / PDI.
+  String get journalTitle => _t('ژورنال معاملات', 'Trade journal');
+  String get journalSubtitle => _t(
+      'معامله‌های بسته‌شده را ثبت کنید. آمار و منحنی سرمایه خودکار ساخته می‌شوند.',
+      'Log closed trades. Stats and the equity curve build themselves.');
+  String get journalLoadFailed =>
+      _t('خواندن ژورنال ممکن نشد.', 'Could not read the journal.');
+  String get journalTrades => _t('معامله‌ها', 'Trades');
+
+  /// `Trades - 3W 2L`: the wins and losses are part of the label.
+  String journalTradesSplit(int wins, int losses) => _t(
+      'معامله‌ها - \u2066$wins\u2069 برد، \u2066$losses\u2069 باخت',
+      'Trades - ${wins}W ${losses}L');
+  String get journalWinRate => _t('نرخ برد', 'Win rate');
+  String get journalNet => _t('سود/زیان خالص', 'Net P&L');
+  String get journalProfitFactor => _t('پروفیت فاکتور', 'Profit factor');
+  String get journalExpectancy => _t('امید ریاضی', 'Expectancy');
+  String get journalAvgR => _t('میانگین R در هر معامله', 'Avg R per trade');
+  String get journalExpectancyPerTrade =>
+      _t('امید ریاضی در هر معامله', 'Expectancy / trade');
+  String get journalMaxDrawdown => _t('دراودان بیشینه', 'Max drawdown');
+
+  /// Profit factor with wins and no losses (Python `inf`).
+  String get journalInfinite => _t('بی‌نهایت', 'inf');
+  String get chartEquityTitle => _t('منحنی سرمایه', 'Equity curve');
+  String get chartEquityEmpty => _t(
+      'با ثبت معامله‌ها، منحنی سرمایه نمایش داده می‌شود',
+      'Log trades to see your equity curve');
+
+  /// End label under the curve (Python `"{n} trades"`; one trade is singular).
+  String chartTradeCount(int n) =>
+      _t('\u2066$n\u2069 معامله', n == 1 ? '$n trade' : '$n trades');
+
+  /// Readout of the point after trade [n]; point 0 is the start.
+  String chartEquityReadout(int n, String value) => n == 0
+      ? chartStart
+      : _t(
+          '${chartTrade(n)}:  \u2066$value\u2069', '${chartTrade(n)}:  $value');
+
   // Scientific calculator (Python `CalcPage`; docs/DESIGN.md sections 6, 9, 10
   // and 12). The keys, DEG / RAD / INV and the function names are notation
   // and stay Latin in both languages, so only the words around them are here.
