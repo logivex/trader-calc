@@ -22,7 +22,8 @@ import 'risk_charts.dart';
 
 /// A calculator screen driven by a [CalcSpec]: the inputs, the live result
 /// (hero, rows, verdict), the chart if it has one, and the Copy results and
-/// Clear actions.
+/// Clear actions. A heavy calculation (`CalcSpec.slow`, the Monte Carlo
+/// simulator) shows the loading state while its result is on the way.
 ///
 /// Give it a key that contains the id: the text controllers belong to one
 /// calculator. [onBack] shows the link back to the index (stacked layouts).
@@ -31,6 +32,7 @@ class CalculatorScreen extends ConsumerStatefulWidget {
 
   static const heroKey = ValueKey<String>('result-hero');
   static const noticeKey = ValueKey<String>('result-notice');
+  static const loadingKey = ValueKey<String>('result-loading');
   static const copyKey = ValueKey<String>('action-copy');
   static const clearKey = ValueKey<String>('action-clear');
   static Key inputKey(String input) => ValueKey('input-$input');
@@ -44,7 +46,7 @@ class CalculatorScreen extends ConsumerStatefulWidget {
 }
 
 class _CalculatorScreenState extends ConsumerState<CalculatorScreen> {
-  late final CalcSpec _spec = calcSpecs[widget.id]!;
+  late final CalcSpec _spec = screenSpecs[widget.id]!;
   final Map<String, TextEditingController> _controllers = {};
   Timer? _copiedTimer;
 
@@ -231,6 +233,13 @@ class _CalculatorScreenState extends ConsumerState<CalculatorScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Notice(key: CalculatorScreen.noticeKey, text: _notice(s, evaluation)),
+        // A heavy calculation is on its way: no numbers, only the caption
+        // and the indeterminate line (docs/DESIGN.md section 8, Loading).
+        if (evaluation.calculating)
+          CalculatingNotice(
+            key: CalculatorScreen.loadingKey,
+            text: s.calculating,
+          ),
         if (hero != null) ...[
           HeroFigure(
             key: CalculatorScreen.heroKey,

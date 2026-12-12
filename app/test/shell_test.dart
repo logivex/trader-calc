@@ -3,6 +3,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trader_calc_app/app.dart';
+import 'package:trader_calc_app/features/calculators/calc_evaluation.dart';
+import 'package:trader_calc_app/features/calculators/calc_runner.dart';
 import 'package:trader_calc_app/features/calculators/calculator_screen.dart';
 import 'package:trader_calc_app/features/calculators/calculators_home.dart';
 import 'package:trader_calc_app/features/calculators/index_column.dart';
@@ -17,6 +19,7 @@ import 'package:trader_calc_app/theme/app_theme.dart';
 import 'package:trader_calc_app/theme/metrics.dart';
 import 'package:trader_calc_app/theme/tokens.dart';
 import 'package:trader_calc_app/widgets/widgets.dart';
+import 'package:trader_core/trader_core.dart';
 
 const _locales = [Locale('en'), Locale('fa')];
 const _widths = [360.0, 840.0, 1280.0];
@@ -24,6 +27,15 @@ const _height = 900.0;
 
 /// Pointer-device density (row height 28), like the desktop targets.
 final _linux = TargetPlatformVariant.only(TargetPlatform.linux);
+
+/// The Monte Carlo screen of the Simulator section runs off the UI thread in
+/// the app; a widget test has no real isolate clock, so it answers at once.
+Future<CalcOutcome> _runNow(
+  String id,
+  Map<String, Object?> values,
+  Settings settings,
+) async =>
+    runCalcById(id, values, settings);
 
 Future<void> _pump(
   WidgetTester tester,
@@ -35,7 +47,10 @@ Future<void> _pump(
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [localeProvider.overrideWith((ref) => locale)],
+      overrides: [
+        localeProvider.overrideWith((ref) => locale),
+        calcRunnerProvider.overrideWithValue(_runNow),
+      ],
       child: const TraderCalcApp(),
     ),
   );

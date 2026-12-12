@@ -237,6 +237,27 @@ const Map<String, String> calcTextsEn = {
   'pivot.out.s1': 'S1',
   'pivot.out.pp': 'Pivot (PP)',
   'pivot.out.range': 'Range',
+
+  // ---- mc (Simulator section). `mc.out.dd` is the label until there is a
+  // result; with one the core's label (`mc.dd_label`) names the drawdown.
+  'mc.sub':
+      'Thousands of random trade sequences from your win rate and R:R. Same seed = same result.',
+  'mc.in.start': 'Starting balance',
+  'mc.in.wr': 'Win rate',
+  'mc.in.rr': 'Reward : Risk (avg win in R)',
+  'mc.in.risk': 'Risk per trade',
+  'mc.in.n': 'Number of trades',
+  'mc.in.sims': 'Simulations',
+  'mc.in.dd': 'Drawdown to test',
+  'mc.in.seed': 'Random seed',
+  'mc.out.median': 'Median final balance',
+  'mc.out.bad': 'Bad luck (5th pct)',
+  'mc.out.good': 'Good luck (95th pct)',
+  'mc.out.profit': 'Chance of profit',
+  'mc.out.dd': 'Chance of drawdown',
+  'mc.out.typical': 'Typical max drawdown',
+  'mc.out.worst': 'Worst-case drawdown',
+  'mc.out.exp': 'Expectancy / trade',
 };
 
 const Map<String, String> calcTextsFa = {
@@ -461,4 +482,25 @@ const Map<String, String> calcTextsFa = {
   'pivot.out.s1': 'S1',
   'pivot.out.pp': 'پیوت (PP)',
   'pivot.out.range': 'دامنه‌ی نوسان',
+
+  // ---- mc (Simulator section). `mc.out.dd` is the label until there is a
+  // result (`mc.dd_label` in messages_fa then names the drawdown).
+  'mc.sub':
+      'هزاران دنباله‌ی تصادفی از معاملات بر پایه‌ی نرخ برد و ریوارد به ریسک شما. بذر یکسان، نتیجه‌ی یکسان.',
+  'mc.in.start': 'موجودی اولیه',
+  'mc.in.wr': 'نرخ برد',
+  'mc.in.rr': 'ریوارد : ریسک (میانگین سود برحسب \u2066R\u2069)',
+  'mc.in.risk': 'ریسک هر معامله',
+  'mc.in.n': 'تعداد معاملات',
+  'mc.in.sims': 'تعداد شبیه‌سازی‌ها',
+  'mc.in.dd': 'دراودان مورد آزمون',
+  'mc.in.seed': 'بذر تصادفی',
+  'mc.out.median': 'میانه‌ی موجودی نهایی',
+  'mc.out.bad': 'بدشانسی (صدک پنجم)',
+  'mc.out.good': 'خوش‌شانسی (صدک نود و پنجم)',
+  'mc.out.profit': 'احتمال سود',
+  'mc.out.dd': 'احتمال دراودان',
+  'mc.out.typical': 'دراودان بیشینه‌ی معمول',
+  'mc.out.worst': 'دراودان در بدترین حالت',
+  'mc.out.exp': 'امید ریاضی در هر معامله',
 };

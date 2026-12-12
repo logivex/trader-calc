@@ -50,6 +50,13 @@ class AdaptiveShell extends ConsumerWidget {
         final Widget workspace;
         if (section == NavSection.settings) {
           workspace = const SettingsScreen(key: ValueKey('settings'));
+        } else if (section == NavSection.simulator) {
+          // The simulator is one screen (Monte Carlo); it is not in the index
+          // of calculators, so there is no link back.
+          workspace = const CalculatorScreen(
+            key: ValueKey('calc-$monteCarloId'),
+            id: monteCarloId,
+          );
         } else if (section != NavSection.calculators) {
           workspace = SectionPlaceholder(
             key: ValueKey(section),
