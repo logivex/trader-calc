@@ -17,6 +17,7 @@ import 'calc_layout.dart';
 import 'calc_providers.dart';
 import 'calc_spec.dart';
 import 'compounding_chart.dart';
+import 'fan_chart.dart';
 import 'level_charts.dart';
 import 'risk_charts.dart';
 
@@ -322,6 +323,11 @@ class _CalculatorScreenState extends ConsumerState<CalculatorScreen> {
               CalcChart.dd => DrawdownChart(s: s, result: evaluation.cells),
               CalcChart.fib => FibonacciChart(s: s, result: evaluation.cells),
               CalcChart.pivot => PivotChart(s: s, result: evaluation.cells),
+              CalcChart.fan => FanChart(
+                  s: s,
+                  result: evaluation.cells,
+                  calculating: evaluation.calculating,
+                ),
               null => null,
             },
           ),

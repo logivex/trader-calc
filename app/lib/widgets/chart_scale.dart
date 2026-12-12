@@ -24,6 +24,7 @@ class ChartScale {
     required double max,
     required int count,
     this.left = marginLeft,
+    this.right = marginRight,
   })  : count = math.max(count, 2),
         _domain = _padded(min, max);
 
@@ -47,6 +48,9 @@ class ChartScale {
   final int count;
   final double left;
 
+  /// [marginRight], or more when end labels stand beside the plot.
+  final double right;
+
   /// The value range with a 6% pad on both sides.
   final (double, double) _domain;
 
@@ -68,7 +72,7 @@ class ChartScale {
   Rect get plot => Rect.fromLTRB(
         left,
         marginTop,
-        size.width - marginRight,
+        size.width - right,
         size.height - marginBottom,
       );
 
@@ -102,6 +106,27 @@ class ChartScale {
       if ((x(i) - dx).abs() < (x(best) - dx).abs()) best = i;
     }
     return best;
+  }
+
+  /// Centres of three end labels of height [height], given in their order from
+  /// the top: the middle one stays at its value and the outer two move away
+  /// until none overlaps. All three stay inside [chartHeight].
+  static (double, double, double) endLabelCenters(
+    double top,
+    double middle,
+    double bottom, {
+    required double height,
+    required double chartHeight,
+  }) {
+    final mid = math.max(
+      height * 1.5,
+      math.min(middle, chartHeight - height * 1.5),
+    );
+    return (
+      math.max(height / 2, math.min(top, mid - height)),
+      mid,
+      math.min(chartHeight - height / 2, math.max(bottom, mid + height)),
+    );
   }
 
   /// Top-left corner of the hover readout: after the point in the first 60% of

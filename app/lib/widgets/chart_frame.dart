@@ -8,6 +8,27 @@ import '../theme/tokens.dart';
 import '../theme/typography.dart';
 import 'chart_scale.dart';
 
+/// A filled area between two lines, one value per step of the series. An
+/// [inner] band lies on an outer one and is stronger.
+class ChartBand {
+  const ChartBand({required this.low, required this.high, this.inner = false});
+
+  final List<double> low;
+  final List<double> high;
+  final bool inner;
+}
+
+/// A label beside the plot, level with [value] (the end of a line or band).
+class ChartMark {
+  const ChartMark(this.text, this.value, {this.accent = false});
+
+  final String text;
+  final double value;
+
+  /// Accent for the primary series, else dim.
+  final bool accent;
+}
+
 /// The series of a [ChartFrame] and the texts that belong to it. The texts are
 /// already localised by the caller.
 class ChartData {
@@ -16,6 +37,10 @@ class ChartData {
     required this.startLabel,
     required this.endLabel,
     required this.readout,
+    this.bands = const [],
+    this.reference,
+    this.marks,
+    this.endDot = true,
   });
 
   /// One value per step, drawn left to right.
@@ -27,10 +52,24 @@ class ChartData {
 
   /// Text of the hover readout for the point at `index`.
   final String Function(int index) readout;
+
+  /// Drawn under the series, in list order. Each has as many values as
+  /// [values]; they count for the value range.
+  final List<ChartBand> bands;
+
+  /// A level line, drawn only when it is inside the value range.
+  final double? reference;
+
+  /// End labels, from the top: the upper, the middle and the lower one.
+  final (ChartMark, ChartMark, ChartMark)? marks;
+
+  /// Whether the last point of the series has a dot.
+  final bool endDot;
 }
 
 /// ChartFrame of docs/DESIGN.md section 6: a caption title, hairline axes and
-/// gridlines, tick labels, the primary series and a crosshair readout on hover
+/// gridlines, tick labels, the primary series (with optional bands, a level
+/// line and end labels) and a crosshair readout on hover
 /// (on touch: tap or drag sideways; a tap outside removes it).
 ///
 /// Without [data] (or with fewer than two values) the frame stays and
@@ -110,6 +149,21 @@ class _ChartFrameState extends State<ChartFrame> {
       low = series.values.reduce(math.min);
       high = series.values.reduce(math.max);
       count = series.values.length;
+      for (final band in series.bands) {
+        low = math.min(low, band.low.reduce(math.min));
+        high = math.max(high, band.high.reduce(math.max));
+      }
+    }
+    // End labels need room beside the plot.
+    var right = ChartScale.marginRight;
+    final marks = series?.marks;
+    if (marks != null) {
+      for (final mark in [marks.$1, marks.$2, marks.$3]) {
+        final painter =
+            _textPainter(mark.text, tickStyle, TextDirection.ltr, scaler);
+        right = math.max(right, painter.width + Gap.sm);
+        painter.dispose();
+      }
     }
     ChartScale scaleWith(double left) => ChartScale(
           size: size,
@@ -117,6 +171,7 @@ class _ChartFrameState extends State<ChartFrame> {
           max: high,
           count: count,
           left: left,
+          right: right,
         );
 
     var scale = scaleWith(ChartScale.marginLeft);
@@ -303,6 +358,30 @@ class _FramePainter extends CustomPainter {
     final values = data.values;
     Offset at(int i) => Offset(scale.x(i), scale.y(values[i]));
 
+    for (final band in data.bands) {
+      final area = Path()..moveTo(scale.x(0), scale.y(band.high[0]));
+      for (var i = 1; i < values.length; i++) {
+        area.lineTo(scale.x(i), scale.y(band.high[i]));
+      }
+      for (var i = values.length - 1; i >= 0; i--) {
+        area.lineTo(scale.x(i), scale.y(band.low[i]));
+      }
+      area.close();
+      canvas.drawPath(
+        area,
+        Paint()..color = band.inner ? colors.bandInner : colors.bandOuter,
+      );
+    }
+    final level = data.reference;
+    if (level != null && level > scale.lo && level < scale.hi) {
+      final y = scale.y(level);
+      canvas.drawLine(
+        Offset(plot.left, y),
+        Offset(plot.right, y),
+        _line(colors.textDim),
+      );
+    }
+
     final path = Path()..moveTo(at(0).dx, at(0).dy);
     for (var i = 1; i < values.length; i++) {
       path.lineTo(at(i).dx, at(i).dy);
@@ -311,11 +390,15 @@ class _FramePainter extends CustomPainter {
       path,
       _line(colors.accent, Metrics.chartLine)..strokeJoin = StrokeJoin.round,
     );
-    canvas.drawCircle(
-      at(values.length - 1),
-      Metrics.chartDot,
-      Paint()..color = colors.accent,
-    );
+    if (data.endDot) {
+      canvas.drawCircle(
+        at(values.length - 1),
+        Metrics.chartDot,
+        Paint()..color = colors.accent,
+      );
+    }
+    final marks = data.marks;
+    if (marks != null) _paintMarks(canvas, size, marks);
 
     final start =
         _textPainter(data.startLabel, labelStyle, textDirection, textScaler);
@@ -343,6 +426,38 @@ class _FramePainter extends CustomPainter {
       Metrics.chartDot,
       _line(colors.accent, Metrics.rule),
     );
+  }
+
+  void _paintMarks(
+    Canvas canvas,
+    Size size,
+    (ChartMark, ChartMark, ChartMark) marks,
+  ) {
+    final all = [marks.$1, marks.$2, marks.$3];
+    final labels = [
+      for (final mark in all)
+        _textPainter(
+          mark.text,
+          tickStyle.copyWith(color: mark.accent ? colors.accent : null),
+          TextDirection.ltr,
+          textScaler,
+        ),
+    ];
+    final centers = ChartScale.endLabelCenters(
+      scale.y(all[0].value),
+      scale.y(all[1].value),
+      scale.y(all[2].value),
+      height: labels.first.height,
+      chartHeight: size.height,
+    );
+    final ys = [centers.$1, centers.$2, centers.$3];
+    for (var i = 0; i < labels.length; i++) {
+      labels[i].paint(
+        canvas,
+        Offset(scale.plot.right + Gap.xs, ys[i] - labels[i].height / 2),
+      );
+      labels[i].dispose();
+    }
   }
 
   // The scale and the texts are rebuilt with the widget: always repaint.

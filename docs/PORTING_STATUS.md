@@ -36,6 +36,7 @@
 - [x] 33 charts: rr, dd, liq
 - [x] 34 charts: fib and pivot ladders
 - [x] 35 monte carlo screen
+- [x] 36 monte carlo fan chart
 - [ ] 36+ app layer
 
 ## Notes for next phase
@@ -177,3 +178,7 @@
 - Tests with a pending run must `pump`, not `pumpAndSettle` (the line repeats); widget tests that reach the Simulator override `calcRunnerProvider` (shell_test `_runNow`). New tests: test/monte_carlo_test.dart.
 - Not built: Python `draw_fan` chart (not in the phase prompt; the loading state has no chart to blank yet) and journal equity. Owner: screenshots of mc at 3 widths in en/fa, emphasis list, native fa review of mc.* and `calculating`.
 - flutter analyze/test NOT run by the author (no Flutter here); the mc spec was checked against the Python `PAGES` entry with a throwaway script.
+- Phase 36: `FanChart` (features/calculators/fan_chart.dart, numbers in fan_chart_data.dart) is `CalcChart.fan` on mc; `ChartFrame` gained optional `bands`, `reference`, `marks`, `endDot`, `ChartScale` a `right` margin. While calculating the frame shows a dash, otherwise `chartEmpty`.
+- Look follows DESIGN: bands are accent at low alpha (theme `bandOuter|Inner`), start line solid textDim, p95/p5 labels textDim and p50 accent (Python: pos/neg). Python behaviour kept: x is the sample index, readout shows trade, median and 5-95%.
+- Still open: journal equity chart. Owner: screenshots of mc at 3 widths in en/fa and both themes (band strength), native fa review of chartFanTitle, chartTrade, chartFanReadout.
+- flutter analyze/test NOT run by the author (no Flutter here); tests in test/fan_chart_test.dart.
