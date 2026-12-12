@@ -6,6 +6,7 @@ import '../features/calculators/calc_spec.dart';
 import '../features/calculators/calculator_screen.dart';
 import '../features/calculators/calculators_home.dart';
 import '../features/calculators/index_column.dart';
+import '../features/scientific/sci_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../l10n/strings.dart';
 import '../theme/metrics.dart';
@@ -57,6 +58,8 @@ class AdaptiveShell extends ConsumerWidget {
             key: ValueKey('calc-$monteCarloId'),
             id: monteCarloId,
           );
+        } else if (section == NavSection.scientific) {
+          workspace = const SciScreen(key: ValueKey('scientific'));
         } else if (section != NavSection.calculators) {
           workspace = SectionPlaceholder(
             key: ValueKey(section),

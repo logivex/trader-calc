@@ -69,6 +69,21 @@ abstract final class Metrics {
   /// Radius of the end and hover marks of a chart.
   static const double chartDot = 4;
 
+  /// Height of one key of the scientific keypad on pointer devices; a bit
+  /// taller than a row because a key is a target to hit, not a line of text.
+  static const double sciKeyPointer = 36;
+
+  /// The same on touch devices.
+  static const double sciKeyTouch = 48;
+
+  /// The scientific keypad and its history keep these widths on wide
+  /// windows (Python: 3 parts to 2); spare width stays empty.
+  static const double sciCalcMaxWidth = 400;
+  static const double sciHistoryMaxWidth = 320;
+
+  /// The history list scrolls inside this height.
+  static const double sciHistoryMaxHeight = 400;
+
   /// How long the "copied" underline stays.
   static const Duration copiedMark = Duration(milliseconds: 600);
 
@@ -95,6 +110,9 @@ abstract final class Metrics {
 
   static double rowHeight(BuildContext context) =>
       isTouch(context) ? rowTouch : rowPointer;
+
+  static double sciKeyHeight(BuildContext context) =>
+      isTouch(context) ? sciKeyTouch : sciKeyPointer;
 
   /// [stateMotion], or zero when the platform asks for reduced motion.
   static Duration motion(BuildContext context) =>

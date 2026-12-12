@@ -38,6 +38,7 @@
 - [x] 35 monte carlo screen
 - [x] 36 monte carlo fan chart
 - [x] 37 scientific calculator logic (no UI)
+- [x] 38 scientific calculator screen
 - [ ] 36+ app layer
 
 ## Notes for next phase
@@ -187,3 +188,7 @@
 - Saved: `history_scientific` and `inputs_scientific` (expression only; DEG, INV, memory, ans start fresh, as Python). Reset all empties the expression, keeps history. Non-finite values and memory overflow never reach fmtCalc/rawCalc.
 - Python has a live preview and it is ported; DESIGN section 9 says "no live result": owner to decide before the screen is built. Typing or pasting over a shown result replaces it (Tk's paste quirk not copied).
 - Core finding (not changed): `calcEval` can differ from Python in last digits (65 of ~90k random expressions, nearly all with `log`: Dart has no log10); huge trig arguments amplify it.
+- Phase 38: `SciScreen` (features/scientific/sci_screen.dart, sci_keypad.dart, sci_keys.dart, sci_history_view.dart) is the Scientific section. `sciKeyRows` equals Python `KEYS` (checked by script). The Python live preview is kept (dim value, accent after Enter); DESIGN section 9 says "no live result": owner decides. Esc clears (Python `ac`). No design addendum came with the phase prompt or the zip: docs/DESIGN.md was the only look spec.
+- Look: ruled key grid, `=` is the one filled control, an error is a warn caption (DESIGN C4), the result is accent (Python: pos). Keypad, expression and history records stay LTR in fa; header, history header and pane order follow the language. Keys are not focus stops (Python `takefocus=0`); on touch the field uses `TextInputType.none`.
+- Owner: screenshots at 360/840/1280 in en/fa; check the glyphs sin⁻¹, eˣ, 10ˣ, xʸ in Inter (fallback font if missing); native fa review of sci* strings, copyResult, sciNothingToCopy. Not built: Persian digits in results, Mod+L / Mod+Shift+C, journal.
+- flutter analyze/test NOT run by the author (no Flutter here); tests in test/scientific_screen_test.dart.
