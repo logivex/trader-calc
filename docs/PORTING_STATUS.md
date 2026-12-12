@@ -40,6 +40,7 @@
 - [x] 37 scientific calculator logic (no UI)
 - [x] 38 scientific calculator screen
 - [x] 39 journal data layer
+- [x] 41 journal stats and equity chart
 - [ ] 36+ app layer
 
 ## Notes for next phase
@@ -197,3 +198,8 @@
 - Differs from Python: ids are never reused (max+1 could duplicate after undo); a trade whose pnl or R overflows is refused as `invalidNumber`.
 - `journal_database.g.dart` comes from `dart run build_runner build --delete-conflicting-outputs` and is committed; rerun after schema changes (bump `schemaVersion`, add a migration). Not built: journal screen, equity chart, CSV export.
 - flutter analyze/test and build_runner NOT run by the author; new dependency versions unverified. Tests in test/journal_trade_test.dart, journal_repository_test.dart.
+- Phase 41: `JournalScreen` (features/journal/journal_screen.dart) is the Journal section: six `ResultRow`s (figures and tones in pure `journalFigures`, journal_stats_view.dart) and `EquityChart`; trades come from `journalTradesProvider` (FutureProvider.autoDispose over the repository). Add, delete, undo and clear must `ref.invalidate(journalTradesProvider)`; a reload or failed read blanks figures and chart (no stale numbers).
+- Not built yet: trade form, trade list, Undo / Clear all / Export CSV, empty-journal line and button (no phase 40 in the checklist; the screen has no form, so its sub-title still says "Log closed trades"). Python empty text `No trades yet...` is not used.
+- Look follows DESIGN: rows, not cards; emphasis [1, 2, 3, 4] (win rate, net, profit factor, expectancy); trades and max drawdown stay plain (Python: drawdown neg); no area fill; zero line solid. `ChartData.endDotTone` (accent, pos, neg) is new: the equity end dot is pos/neg by the last total, as Python. Differs from Python: `1 trade` (Python `1 trades`).
+- Owner: screenshots of the journal at 3 widths in en/fa; native fa review of journal*, chartEquity*, chartTradeCount.
+- flutter analyze/test NOT run by the author (no Flutter here); Python mirror of `refresh` gave the expected figures in test/journal_stats_test.dart; tests in journal_stats_test.dart, journal_screen_test.dart, shell_test.dart (journal no longer a placeholder).
