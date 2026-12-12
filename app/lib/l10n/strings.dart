@@ -232,6 +232,69 @@ class S {
       : _t(
           '${chartTrade(n)}:  \u2066$value\u2069', '${chartTrade(n)}:  $value');
 
+  // Journal CSV export and import (Python `JournalPage.export`). Column names
+  // are those of the file and stay Latin in both languages.
+  String get journalExport => _t('خروجی \u2066CSV\u2069', 'Export CSV');
+  String get journalImport => _t('ورود از \u2066CSV\u2069', 'Import CSV');
+  String get journalNothingToExport =>
+      _t('هنوز چیزی برای خروجی گرفتن نیست.', 'Nothing to export yet.');
+  String journalExported(int n) => _t('\u2066$n\u2069 معامله ذخیره شد.',
+      n == 1 ? 'Exported 1 trade' : 'Exported $n trades');
+
+  /// [reason] is the operating system's own text, when it gave one.
+  String journalWriteFailed(String? reason) {
+    final base = _t('نوشتن فایل ممکن نشد', 'Could not write file');
+    return reason == null ? '$base.' : '$base: \u2066$reason\u2069';
+  }
+
+  String get journalFileReadFailed =>
+      _t('خواندن فایل ممکن نشد.', 'Could not read the file.');
+  String get journalImportSaveFailed => _t(
+      'ذخیره‌ی معامله‌ها ممکن نشد. چیزی وارد نشد.',
+      'Could not save the trades. Nothing was imported.');
+  String journalImported(int n) => n == 0
+      ? _t('هیچ معامله‌ای وارد نشد.', 'Nothing was imported.')
+      : _t('\u2066$n\u2069 معامله وارد شد.',
+          n == 1 ? 'Imported 1 trade.' : 'Imported $n trades.');
+  String journalRejected(int n) => _t('\u2066$n\u2069 ردیف رد شد:',
+      n == 1 ? '1 row rejected:' : '$n rows rejected:');
+  String journalRejectedMore(int n) =>
+      _t('و \u2066$n\u2069 ردیف دیگر', 'and $n more');
+  String journalRow(int line, String reason) =>
+      _t('خط \u2066$line\u2069: $reason', 'Line $line: $reason');
+  String get csvNotUtf8 => _t(
+      'این فایل متن \u2066UTF-8\u2069 نیست. چیزی وارد نشد.',
+      'The file is not UTF-8 text. Nothing was imported.');
+  String csvBadHeader(String header) => _t(
+      'خط اول باید این باشد: \u2066$header\u2069. چیزی وارد نشد.',
+      'The first line must be: $header. Nothing was imported.');
+  String get csvNoRows =>
+      _t('در فایل معامله‌ای نیست.', 'The file has no trades.');
+  String get csvQuoting => _t('علامت نقل‌قول نادرست است.', 'broken quotes.');
+  String get csvUnclosed => _t(
+      'علامت نقل‌قول بسته نشده است. ادامه‌ی فایل خوانده نشد.',
+      'a quote is not closed; the rest of the file was not read.');
+  String csvColumnCount(int n) =>
+      _t('باید \u2066$n\u2069 ستون داشته باشد.', 'expected $n columns.');
+  String get csvDate => _t(
+      'تاریخ باید به شکل \u2066YYYY-MM-DD HH:MM\u2069 باشد.',
+      'the date must be YYYY-MM-DD HH:MM.');
+  String get csvSide => _t(
+      'ستون \u2066side\u2069 باید \u2066Long\u2069 یا '
+          '\u2066Short\u2069 باشد.',
+      'side must be Long or Short.');
+  String csvNumberError(String column) => _t(
+      'ستون \u2066$column\u2069 عدد معتبر نیست.',
+      '$column is not a valid number.');
+  String csvNotPositive(String column) => _t(
+      'ستون \u2066$column\u2069 باید بیشتر از صفر باشد.',
+      '$column must be above zero.');
+  String csvNegative(String column) => _t(
+      'ستون \u2066$column\u2069 نباید منفی باشد.',
+      '$column must not be negative.');
+  String csvTooLong(String column) => _t(
+      'ستون \u2066$column\u2069 بیش از حد طولانی است.', '$column is too long.');
+
   // Scientific calculator (Python `CalcPage`; docs/DESIGN.md sections 6, 9, 10
   // and 12). The keys, DEG / RAD / INV and the function names are notation
   // and stay Latin in both languages, so only the words around them are here.

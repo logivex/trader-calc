@@ -41,6 +41,7 @@
 - [x] 38 scientific calculator screen
 - [x] 39 journal data layer
 - [x] 41 journal stats and equity chart
+- [x] 42 journal CSV export and import
 - [ ] 36+ app layer
 
 ## Notes for next phase
@@ -203,3 +204,7 @@
 - Look follows DESIGN: rows, not cards; emphasis [1, 2, 3, 4] (win rate, net, profit factor, expectancy); trades and max drawdown stay plain (Python: drawdown neg); no area fill; zero line solid. `ChartData.endDotTone` (accent, pos, neg) is new: the equity end dot is pos/neg by the last total, as Python. Differs from Python: `1 trade` (Python `1 trades`).
 - Owner: screenshots of the journal at 3 widths in en/fa; native fa review of journal*, chartEquity*, chartTradeCount.
 - flutter analyze/test NOT run by the author (no Flutter here); Python mirror of `refresh` gave the expected figures in test/journal_stats_test.dart; tests in journal_stats_test.dart, journal_screen_test.dart, shell_test.dart (journal no longer a placeholder).
+- Phase 42: journal_csv.dart (pure, byte-identical to Python's export), `JournalRepository.addAll` (append only, new ids), journal_files.dart (`file_picker` ^12.3.0), Export/Import buttons in journal_file_actions.dart; macOS has the user-selected read-write entitlement.
+- Import keeps the file's pnl/r, appends valid rows and lists bad ones; importing a file twice duplicates its trades (no duplicate check; owner decides). Linux dialogs need an XDG desktop portal.
+- Still no phase 40: no trade form, list, Undo or Clear all, so imported trades cannot be removed in the app.
+- Author ran format (3.6 style), the pure CSV tests and `dart analyze` against Flutter 3.47.0 sources (drift files excluded); widget/drift tests and builds NOT run. pubspec.lock updates on `flutter pub get`; native fa review of journalImport*, csv* strings.
