@@ -8,17 +8,22 @@ environment:
   sdk: ^3.6.0
 
 dependencies:
+  drift: ^2.31.0
+  drift_flutter: ^0.3.0
   flutter:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
   flutter_riverpod: ^2.6.1
   intl: any # version is pinned by flutter_localizations
+  path_provider: ^2.1.5
   shared_preferences: ^2.3.0
   trader_core:
     path: ../packages/core
 
 dev_dependencies:
+  build_runner: ^2.10.0
+  drift_dev: ^2.31.0
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0

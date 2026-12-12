@@ -39,6 +39,7 @@
 - [x] 36 monte carlo fan chart
 - [x] 37 scientific calculator logic (no UI)
 - [x] 38 scientific calculator screen
+- [x] 39 journal data layer
 - [ ] 36+ app layer
 
 ## Notes for next phase
@@ -192,3 +193,7 @@
 - Look: ruled key grid, `=` is the one filled control, an error is a warn caption (DESIGN C4), the result is accent (Python: pos). Keypad, expression and history records stay LTR in fa; header, history header and pane order follow the language. Keys are not focus stops (Python `takefocus=0`); on touch the field uses `TextInputType.none`.
 - Owner: screenshots at 360/840/1280 in en/fa; check the glyphs sin⁻¹, eˣ, 10ˣ, xʸ in Inter (fallback font if missing); native fa review of sci* strings, copyResult, sciNothingToCopy. Not built: Persian digits in results, Mod+L / Mod+Shift+C, journal.
 - flutter analyze/test NOT run by the author (no Flutter here); tests in test/scientific_screen_test.dart.
+- Phase 39: `journalRepositoryProvider` (features/journal/): in memory by default, drift in `main` (`trader_journal.sqlite`, app support dir). Trades come from `TradeDraft.parse` (throws `TradeInputException`; enum quotes the Python messages); `JournalTrade` is a core `Trade`. Calls may throw on storage failure (Python ignores it): the screen must handle that.
+- Differs from Python: ids are never reused (max+1 could duplicate after undo); a trade whose pnl or R overflows is refused as `invalidNumber`.
+- `journal_database.g.dart` comes from `dart run build_runner build --delete-conflicting-outputs` and is committed; rerun after schema changes (bump `schemaVersion`, add a migration). Not built: journal screen, equity chart, CSV export.
+- flutter analyze/test and build_runner NOT run by the author; new dependency versions unverified. Tests in test/journal_trade_test.dart, journal_repository_test.dart.
