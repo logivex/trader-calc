@@ -6,6 +6,7 @@ import '../features/calculators/calc_spec.dart';
 import '../features/calculators/calculator_screen.dart';
 import '../features/calculators/calculators_home.dart';
 import '../features/calculators/index_column.dart';
+import '../features/journal/journal_screen.dart';
 import '../features/scientific/sci_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../l10n/strings.dart';
@@ -60,11 +61,8 @@ class AdaptiveShell extends ConsumerWidget {
           );
         } else if (section == NavSection.scientific) {
           workspace = const SciScreen(key: ValueKey('scientific'));
-        } else if (section != NavSection.calculators) {
-          workspace = SectionPlaceholder(
-            key: ValueKey(section),
-            title: section.label(s),
-          );
+        } else if (section == NavSection.journal) {
+          workspace = const JournalScreen(key: ValueKey('journal'));
         } else if (sideIndex) {
           final id = open ?? calculatorOrder.first;
           workspace = _calculator(s, id);

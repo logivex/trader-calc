@@ -40,6 +40,7 @@
 - [x] 37 scientific calculator logic (no UI)
 - [x] 38 scientific calculator screen
 - [x] 39 journal data layer
+- [x] 40 journal screen
 - [ ] 36+ app layer
 
 ## Notes for next phase
@@ -197,3 +198,6 @@
 - Differs from Python: ids are never reused (max+1 could duplicate after undo); a trade whose pnl or R overflows is refused as `invalidNumber`.
 - `journal_database.g.dart` comes from `dart run build_runner build --delete-conflicting-outputs` and is committed; rerun after schema changes (bump `schemaVersion`, add a migration). Not built: journal screen, equity chart, CSV export.
 - flutter analyze/test and build_runner NOT run by the author; new dependency versions unverified. Tests in test/journal_trade_test.dart, journal_repository_test.dart.
+- Phase 40: `JournalScreen` (features/journal/: screen, table, controller, form) is the Journal section. Form texts are saved as `inputs_journal` and join retarget and Reset all; trades are not touched by Reset. `TextRow` (widgets) is the free-text row.
+- Not built (not in the phase prompt): Python stat cards, equity chart, CSV export; DESIGN's click-to-sort headers. When stats exist, restore the full Python sub-title. No design addendum came with the prompt or zip.
+- flutter analyze/test NOT run by the author (no Flutter here); tests in test/journal_screen_test.dart. Owner: screenshots at 360/840/1280 in en/fa; native fa review of journal* strings.

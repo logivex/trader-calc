@@ -8,3 +8,4 @@ export 'results.dart';
 export 'segmented_choice.dart';
 export 'setting_row.dart';
 export 'text_button.dart';
+export 'text_row.dart';

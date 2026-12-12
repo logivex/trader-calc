@@ -8,6 +8,7 @@ import 'package:trader_calc_app/features/calculators/calc_runner.dart';
 import 'package:trader_calc_app/features/calculators/calculator_screen.dart';
 import 'package:trader_calc_app/features/calculators/calculators_home.dart';
 import 'package:trader_calc_app/features/calculators/index_column.dart';
+import 'package:trader_calc_app/features/journal/journal_screen.dart';
 import 'package:trader_calc_app/features/settings/settings_screen.dart';
 import 'package:trader_calc_app/l10n/strings.dart';
 import 'package:trader_calc_app/shell/bottom_nav.dart';
@@ -279,22 +280,15 @@ void main() {
         expect(find.byType(CalculatorsHome), findsOneWidget);
       });
 
-      testWidgets('sections without a screen are placeholders with their title',
-          (tester) async {
+      testWidgets('Journal opens the journal screen', (tester) async {
         await _pump(tester, locale, 1280);
 
         await tester.tap(_inRail(s.navJournal));
         await tester.pumpAndSettle();
 
-        expect(find.byType(SectionPlaceholder), findsOneWidget);
+        expect(find.byType(JournalScreen), findsOneWidget);
+        expect(find.byType(SectionPlaceholder), findsNothing);
         expect(find.byType(IndexColumn), findsNothing);
-        expect(
-          find.descendant(
-            of: find.byType(SectionPlaceholder),
-            matching: find.text(s.navJournal),
-          ),
-          findsOneWidget,
-        );
         expect(tester.takeException(), isNull);
       });
 
