@@ -100,19 +100,34 @@ double? acceptDefault(CalcDefault key, String text) {
 abstract final class SettingKeys {
   static const language = 'language';
   static const theme = 'theme';
+  static const persianDigits = 'persian_digits';
 }
 
-/// The persisted settings: language, theme and the calculator defaults.
+/// Stored text of the Persian digits switch.
+String persianDigitsCode(bool on) => on ? 'true' : 'false';
+
+/// The switch stored as [code]; anything but `true` (missing, empty, another
+/// case) is the default, off.
+bool parsePersianDigits(String? code) => code == 'true';
+
+/// The persisted settings: language, theme, Persian digits and the calculator
+/// defaults.
 @immutable
 class AppSettings {
   const AppSettings({
     this.language = AppLanguage.en,
     this.theme = AppTheme.dark,
+    this.persianDigits = false,
     this.defaults = const Settings(),
   });
 
   final AppLanguage language;
   final AppTheme theme;
+
+  /// Results are drawn with Persian digits (docs/DESIGN.md section 4, rule 8).
+  /// Independent of the language; inputs, copied text and stored values are
+  /// never affected.
+  final bool persianDigits;
 
   /// Fee, leverage, risk and maintenance margin for new calculations.
   final Settings defaults;
@@ -129,6 +144,8 @@ class AppSettings {
     return AppSettings(
       language: AppLanguage.parse(store.readString(SettingKeys.language)),
       theme: AppTheme.parse(store.readString(SettingKeys.theme)),
+      persianDigits:
+          parsePersianDigits(store.readString(SettingKeys.persianDigits)),
       defaults: defaults,
     );
   }
@@ -136,11 +153,13 @@ class AppSettings {
   AppSettings copyWith({
     AppLanguage? language,
     AppTheme? theme,
+    bool? persianDigits,
     Settings? defaults,
   }) =>
       AppSettings(
         language: language ?? this.language,
         theme: theme ?? this.theme,
+        persianDigits: persianDigits ?? this.persianDigits,
         defaults: defaults ?? this.defaults,
       );
 
@@ -149,6 +168,7 @@ class AppSettings {
       other is AppSettings &&
       other.language == language &&
       other.theme == theme &&
+      other.persianDigits == persianDigits &&
       other.defaults.fee == defaults.fee &&
       other.defaults.lev == defaults.lev &&
       other.defaults.risk == defaults.risk &&
@@ -158,6 +178,7 @@ class AppSettings {
   int get hashCode => Object.hash(
         language,
         theme,
+        persianDigits,
         defaults.fee,
         defaults.lev,
         defaults.risk,
@@ -190,6 +211,14 @@ class SettingsController extends Notifier<AppSettings> {
     ref.read(keyValueStoreProvider).writeString(SettingKeys.theme, theme.code);
   }
 
+  void setPersianDigits(bool on) {
+    if (on == state.persianDigits) return;
+    state = state.copyWith(persianDigits: on);
+    ref
+        .read(keyValueStoreProvider)
+        .writeString(SettingKeys.persianDigits, persianDigitsCode(on));
+  }
+
   /// Applies what the user typed for the default [key], like Python
   /// `changed()`: text that [acceptDefault] ignores changes nothing (the last
   /// valid value stays), an unchanged value writes nothing, and anything else
@@ -205,6 +234,11 @@ class SettingsController extends Notifier<AppSettings> {
 
 final settingsProvider =
     NotifierProvider<SettingsController, AppSettings>(SettingsController.new);
+
+/// Whether results are drawn with Persian digits ([AppSettings.persianDigits]).
+final persianDigitsProvider = Provider<bool>(
+  (ref) => ref.watch(settingsProvider.select((s) => s.persianDigits)),
+);
 
 /// The core [Settings] for the calculators: fee, leverage, risk and
 /// maintenance margin from [settingsProvider]. Passed to every calculator

@@ -24,6 +24,7 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
   static const languageRowKey = ValueKey<String>('setting-language');
   static const themeRowKey = ValueKey<String>('setting-theme');
+  static const digitsRowKey = ValueKey<String>('setting-digits');
 
   /// The Reset all inputs row, in each of its three steps.
   static const resetRowKey = ValueKey<String>('setting-reset');
@@ -199,6 +200,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ],
               value: settings.theme,
               onChanged: controller.setTheme,
+            ),
+          ),
+          SettingRow(
+            key: SettingsScreen.digitsRowKey,
+            label: s.settingsDigits,
+            description: s.settingsDigitsHint,
+            control: SegmentedChoice<bool>(
+              options: [
+                SegmentOption(value: false, label: s.digitsOff),
+                SegmentOption(value: true, label: s.digitsOn),
+              ],
+              value: settings.persianDigits,
+              onChanged: controller.setPersianDigits,
             ),
           ),
           const SizedBox(height: Gap.lg),

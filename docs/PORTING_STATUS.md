@@ -42,6 +42,7 @@
 - [x] 39 journal data layer
 - [x] 41 journal stats and equity chart
 - [x] 42 journal CSV export and import
+- [x] 43 persian digits and jalali dates
 - [ ] 36+ app layer
 
 ## Notes for next phase
@@ -208,3 +209,8 @@
 - Import keeps the file's pnl/r, appends valid rows and lists bad ones; importing a file twice duplicates its trades (no duplicate check; owner decides). Linux dialogs need an XDG desktop portal.
 - Still no phase 40: no trade form, list, Undo or Clear all, so imported trades cannot be removed in the app.
 - Author ran format (3.6 style), the pure CSV tests and `dart analyze` against Flutter 3.47.0 sources (drift files excluded); widget/drift tests and builds NOT run. pubspec.lock updates on `flutter pub get`; native fa review of journalImport*, csv* strings.
+- Phase 43: Settings > Persian digits (key `persian_digits`, off by default, independent of language) is read through `DigitStyle` (set in `TraderCalcApp.builder`; `context.digits`) by ResultRow, HeroFigure and VerdictLine (values, labels, word cells). NOT applied yet: charts, fib/pivot ladders, scientific screen, notices. Inputs, copy and CSV stay Western.
+- Jalali: `journal_dates.dart` (`journalDateText`, `journalDateTextProvider`, `shamsi_date: ^1.1.1`). No screen shows a journal date yet (phase 40's trade list is missing): the list must draw every date with the provider (`short: true` = Python `ts[5:10]`). `pubspec.lock` changes on `flutter pub get`.
+- Vazirmatn's `tnum` gives all Persian digits one advance (fontTools on the committed files, DESIGN section 14); owner: fa screenshots with digits on at 3 widths, and native review of settingsDigits*/digitsOn/digitsOff.
+- Jalali test days come from a throwaway Python day count (anchor 1 Farvardin 1404 = 2025-03-21, 33-year leap rule) and are checked only for 1399-1406 plus two well-known anchors; the digit mapping was mirrored in Python.
+- flutter analyze/test and `flutter pub get` NOT run by the author (no Flutter here); shamsi_date API (`Gregorian(y, m, d).toJalali()`, `DateException`) taken from its pub.dev example page only.

@@ -18,6 +18,7 @@ dependencies:
   flutter_riverpod: ^2.6.1
   intl: any # version is pinned by flutter_localizations
   path_provider: ^2.1.5
+  shamsi_date: ^1.1.1
   shared_preferences: ^2.3.0
   trader_core:
     path: ../packages/core

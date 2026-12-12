@@ -97,6 +97,16 @@ class S {
   String get settingsThemeHint => _t('طرح رنگ برنامه', 'Colour scheme');
   String get themeDark => _t('تیره', 'Dark');
   String get themeLight => _t('روشن', 'Light');
+  // Persian digits (docs/DESIGN.md section 4, rule 8): results only.
+  String get settingsDigits => _t('ارقام فارسی', 'Persian digits');
+  String get settingsDigitsHint => _t(
+      'نتیجه‌ها با ارقام فارسی نمایش داده می‌شوند. ورودی‌ها و مقدار کپی‌شده '
+          'تغییر نمی‌کنند.',
+      'Results are shown with Persian digits. Inputs and copied values stay '
+          'unchanged.');
+  // Not روشن / خاموش: روشن is already the light theme on the same screen.
+  String get digitsOff => _t('غیرفعال', 'Off');
+  String get digitsOn => _t('فعال', 'On');
   // Calculator defaults (the Python Settings page, DEFAULTS). Units are
   // symbols (% and x), the same in both languages.
   String get settingsDefaults =>

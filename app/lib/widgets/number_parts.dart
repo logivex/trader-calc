@@ -2,6 +2,8 @@
 /// text itself is never altered; copying always uses it.
 library;
 
+import '../l10n/persian_digits.dart';
+
 const String minusSign = '\u2212';
 const String notApplicableDash = '\u2013';
 const String emptyDash = '\u2014';
@@ -22,6 +24,17 @@ class NumberParts {
 
   String get head => '$sign$integer';
   String get display => '$head$fraction$suffix';
+
+  /// The same parts with Persian digits, thousands comma, decimal point and
+  /// percent sign (Settings > Persian digits). Sign and the suffix letters x
+  /// and R stay as they are; the split is made first, so the layout is the
+  /// same.
+  NumberParts persian() => NumberParts(
+        sign,
+        persianNumber(integer),
+        persianNumber(fraction),
+        persianNumber(suffix),
+      );
 
   /// Null for words, `-`, nan, inf and exponent forms.
   static NumberParts? tryParse(String text) {

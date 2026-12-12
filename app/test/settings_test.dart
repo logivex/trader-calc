@@ -254,8 +254,9 @@ void main() {
       await _pump(tester, MemoryKeyValueStore());
       await _openSettings(tester, _en, 1280);
 
-      // Language, theme and the saved inputs (Reset all inputs).
-      expect(find.byType(SettingRow), findsNWidgets(3));
+      // Language, theme, Persian digits and the saved inputs (Reset all
+      // inputs).
+      expect(find.byType(SettingRow), findsNWidgets(4));
       expect(find.text(_en.settingsLanguage), findsOneWidget);
       expect(find.text(_en.settingsTheme), findsOneWidget);
       // Both language names in their own script, in English and in Persian.
@@ -497,6 +498,125 @@ void main() {
       final row = tester.getRect(find.byType(SettingRow));
       expect(row.width, closeTo(360 - 48, 0.01));
       expect(row.height, greaterThan(Metrics.rowPointer));
+    });
+  });
+  group('persian digits', () {
+    test('off by default, and reading writes nothing', () {
+      expect(const AppSettings().persianDigits, isFalse);
+      expect(AppSettings.load(MemoryKeyValueStore()).persianDigits, isFalse);
+      final store = _SpyStore();
+      final c = _container(store);
+      expect(c.read(persianDigitsProvider), isFalse);
+      expect(store.writes, isEmpty);
+    });
+
+    test('a change is applied at once and written under its own key', () {
+      final store = _SpyStore();
+      final c = _container(store);
+      final settings = c.read(settingsProvider.notifier);
+
+      settings.setPersianDigits(true);
+      expect(c.read(persianDigitsProvider), isTrue);
+      expect(store.writes, ['persian_digits=true']);
+
+      settings.setPersianDigits(true);
+      expect(store.writes, ['persian_digits=true']);
+
+      settings.setPersianDigits(false);
+      expect(c.read(persianDigitsProvider), isFalse);
+      expect(store.writes, ['persian_digits=true', 'persian_digits=false']);
+    });
+
+    test('it is independent of language and theme', () {
+      final c = _container(MemoryKeyValueStore());
+      final settings = c.read(settingsProvider.notifier);
+      settings.setPersianDigits(true);
+      expect(c.read(settingsProvider).language, AppLanguage.en);
+      settings.setLanguage(AppLanguage.fa);
+      settings.setLanguage(AppLanguage.en);
+      expect(c.read(persianDigitsProvider), isTrue);
+      expect(
+        c.read(settingsProvider),
+        const AppSettings(persianDigits: true),
+      );
+      expect(
+        const AppSettings(persianDigits: true).hashCode,
+        const AppSettings(persianDigits: true).hashCode,
+      );
+      expect(
+        const AppSettings(persianDigits: true),
+        isNot(const AppSettings()),
+      );
+    });
+
+    test('a new session over the same store restores it', () {
+      final store = MemoryKeyValueStore();
+      _container(store).read(settingsProvider.notifier).setPersianDigits(true);
+      expect(_container(store).read(persianDigitsProvider), isTrue);
+    });
+
+    test('anything but true is off', () {
+      for (final stored in ['', 'false', 'True', 'TRUE', '1', 'yes', 'on']) {
+        expect(
+          AppSettings.load(MemoryKeyValueStore({'persian_digits': stored}))
+              .persianDigits,
+          isFalse,
+          reason: stored,
+        );
+      }
+      expect(
+        AppSettings.load(MemoryKeyValueStore({'persian_digits': 'true'}))
+            .persianDigits,
+        isTrue,
+      );
+    });
+
+    for (final s in [_en, _fa]) {
+      testWidgets(
+          'the row switches it, applied at once and saved '
+          '(${s.locale.languageCode})', (tester) async {
+        final store = _SpyStore();
+        if (s.isFa) store.data['language'] = 'fa';
+        await _pump(tester, store);
+        await _openSettings(tester, s, 1280);
+
+        expect(find.byKey(SettingsScreen.digitsRowKey), findsOneWidget);
+        expect(find.text(s.settingsDigits), findsOneWidget);
+        expect(find.text(s.settingsDigitsHint), findsOneWidget);
+        expect(find.text(s.digitsOff), findsOneWidget);
+        expect(find.text(s.digitsOn), findsOneWidget);
+        final c = tester.element(find.byType(SettingsScreen)).colors;
+        Color? colorOf(String text) =>
+            tester.widget<Text>(find.text(text)).style!.color;
+        expect(colorOf(s.digitsOff), c.accent);
+        expect(colorOf(s.digitsOn), c.textDim);
+        expect(
+          DigitStyle.persianOf(tester.element(find.byType(SettingsScreen))),
+          isFalse,
+        );
+
+        await tester.tap(find.text(s.digitsOn));
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(colorOf(s.digitsOn), c.accent);
+        expect(colorOf(s.digitsOff), c.textDim);
+        expect(
+          DigitStyle.persianOf(tester.element(find.byType(SettingsScreen))),
+          isTrue,
+        );
+        expect(store.data['persian_digits'], 'true');
+        expect(store.writes.where((w) => w.startsWith('persian')), [
+          'persian_digits=true',
+        ]);
+      });
+    }
+
+    testWidgets('the row fits at 360 px in Persian', (tester) async {
+      await _pump(tester, MemoryKeyValueStore({'language': 'fa'}), width: 360);
+      await _openSettings(tester, _fa, 360);
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(SettingsScreen.digitsRowKey), findsOneWidget);
     });
   });
 }
