@@ -116,6 +116,12 @@ extension TraderStateColors on TraderColors {
   /// Chart gridlines: outline at 50% alpha.
   Color get gridLine => outline.withValues(alpha: 0.5);
 
+  /// Outer band of a fan chart (5th to 95th percentile).
+  Color get bandOuter => accent.withValues(alpha: 0.12);
+
+  /// Inner band (25th to 75th), painted over the outer one.
+  Color get bandInner => accent.withValues(alpha: 0.16);
+
   /// Text selection fill.
   Color get selectionTint => accent.withValues(alpha: 0.3);
 }

@@ -178,6 +178,16 @@ class S {
   String get chartOteZone => _t('ناحیه‌ی \u2066OTE\u2069', 'OTE zone');
   String get chartNow => _t('اکنون', 'Now');
 
+  // Monte Carlo fan chart (Python `draw_fan`). The percentile marks are Latin
+  // in both languages; the readout isolates every number in Persian.
+  String get chartFanTitle => _t('دامنه‌ی نتایج', 'Range of outcomes');
+  String chartPercentile(int p) => 'p$p';
+  String chartTrade(int n) => _t('معامله‌ی \u2066$n\u2069', 'Trade $n');
+  String chartFanReadout(int n, String median, String low, String high) => _t(
+      '${chartTrade(n)}:  میانه \u2066$median\u2069\n'
+          '\u20665-95%\u2069:  \u2066$low\u2069 تا \u2066$high\u2069',
+      '${chartTrade(n)}:  median $median\n5-95%:  $low  to  $high');
+
   /// Separator of the label list in `page.enter`.
   String get listSeparator => _t('، ', ', ');
 

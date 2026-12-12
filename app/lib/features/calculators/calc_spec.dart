@@ -71,9 +71,9 @@ final class ChoiceInput extends CalcInput {
 }
 
 /// The chart of a calculator screen: `curve` is Python `draw_curve`, `rr`
-/// `draw_rr`, `liq` `draw_liq`, `dd` `draw_dd`, `fib` `draw_fib` and `pivot`
-/// `draw_pivot`.
-enum CalcChart { curve, rr, liq, dd, fib, pivot }
+/// `draw_rr`, `liq` `draw_liq`, `dd` `draw_dd`, `fib` `draw_fib`, `pivot`
+/// `draw_pivot` and `fan` `draw_fan`.
+enum CalcChart { curve, rr, liq, dd, fib, pivot, fan }
 
 /// One calculator screen.
 class CalcSpec {
@@ -590,6 +590,7 @@ const CalcSpec mcSpec = CalcSpec(
   ],
   hero: 0,
   emphasis: [1, 4, 7],
+  chart: CalcChart.fan,
   slow: true,
 );
 
