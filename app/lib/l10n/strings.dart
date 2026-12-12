@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:trader_core/trader_core.dart';
 
+import '../features/journal/journal_trade.dart';
 import 'messages_fa.dart';
 
 /// Brand and product name: Latin script in every language, defined once here.
@@ -216,6 +217,60 @@ class S {
   String get sciNothingToCopy => _t('چیزی برای کپی نیست', 'Nothing to copy');
   String get sciBackspace => _t('حذف', 'Backspace');
   String get sciEquals => _t('مساوی', 'Equals');
+
+  // Trade journal (Python `JournalPage`). The equity curve and the stats are
+  // not built yet, so the sub-title is its first sentence only.
+  String get journalTitle => _t('ژورنال معاملات', 'Trade journal');
+  String get journalSubtitle =>
+      _t('معاملات بسته‌شده را ثبت کنید.', 'Log closed trades.');
+  String get journalSymbol => _t('نماد', 'Symbol');
+  String get journalQuantity => _t('مقدار', 'Quantity');
+  String get journalEntryPrice => _t('قیمت ورود', 'Entry price');
+  String get journalExitPrice => _t('قیمت خروج', 'Exit price');
+  String get journalFee =>
+      _t('کارمزد هر سمت (\u2066%\u2069)', 'Fee % per side');
+  String get journalRisk =>
+      _t('مبلغ ریسک (برای \u2066R\u2069)', 'Risk amount (for R)');
+  String get journalNoteLabel => _t('یادداشت (اختیاری)', 'Note (optional)');
+  String get journalAdd => _t('ثبت معامله', 'Add trade');
+  String get journalResetForm => _t('پاک کردن فرم', 'Reset form');
+  String get journalUndo => _t('برگرداندن', 'Undo');
+  String get journalClearAll => _t('حذف همه', 'Clear all');
+  String journalClearQuestion(int n) =>
+      _t('همه‌ی \u2066$n\u2069 معامله حذف شوند؟', 'Delete all $n trades?');
+  String get journalClearConfirm => _t('حذف', 'Delete all');
+  String get journalDate => _t('تاریخ', 'Date');
+  String get journalSide => _t('جهت', 'Side');
+  String get journalEntry => _t('ورود', 'Entry');
+  String get journalExit => _t('خروج', 'Exit');
+  String get journalPnl => _t('سود/زیان', 'P&L');
+  String get journalR => 'R';
+  String journalDelete(String symbol) =>
+      _t('حذف معامله‌ی \u2066$symbol\u2069', 'Delete trade $symbol');
+  String get journalEmpty => _t(
+      'هنوز معامله‌ای ثبت نشده است.\nفرم را پر کنید و «ثبت معامله» را بزنید.',
+      'No trades yet.\nFill the form and press Add trade.');
+  String get journalDeleted => _t(
+      'معامله حذف شد. برای بازگرداندن آن «برگرداندن» را بزنید.',
+      'Trade deleted - press Undo to bring it back.');
+  String get journalStorageFailed => _t('خواندن یا نوشتن ژورنال ناموفق بود.',
+      'Could not read or write the journal.');
+
+  String journalError(TradeInputError error) => switch (error) {
+        TradeInputError.invalidNumber =>
+          _t('عدد نامعتبر در فرم.', 'Invalid number in the form.'),
+        TradeInputError.missingFields => _t('ورود، خروج و مقدار را وارد کنید.',
+            'Enter entry, exit and quantity.'),
+        TradeInputError.notPositive => _t(
+            'قیمت‌ها، مقدار و ریسک باید مثبت باشند.',
+            'Prices, quantity and risk must be positive.'),
+      };
+
+  /// Python `Logged {smoney}  ({r:+.2f}R)`.
+  String journalLogged(String pnl, String? r) {
+    final tail = r == null ? '' : _t('  (\u2066${r}R\u2069)', '  (${r}R)');
+    return _t('ثبت شد: \u2066$pnl\u2069$tail', 'Logged $pnl$tail');
+  }
 
   /// Separator of the label list in `page.enter`.
   String get listSeparator => _t('، ', ', ');

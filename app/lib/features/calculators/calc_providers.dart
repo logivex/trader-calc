@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:trader_core/trader_core.dart';
 
+import '../journal/journal_form.dart';
 import '../scientific/sci_controller.dart';
 import '../settings/app_settings.dart';
 import 'calc_evaluation.dart';
@@ -83,6 +84,7 @@ final calcInputsRetargetProvider = Provider<void>((ref) {
     for (final id in screenSpecs.keys) {
       ref.read(calcInputsProvider(id).notifier).retarget(old, next);
     }
+    ref.read(journalFormProvider.notifier).retarget(old, next);
   });
 });
 
@@ -96,6 +98,8 @@ final resetAllInputsProvider = Provider<void Function()>((ref) {
       ref.read(calcInputsProvider(id).notifier).clear();
     }
     ref.read(sciProvider.notifier).clear();
+    // The form only; logged trades stay (Python `reset_all`).
+    ref.read(journalFormProvider.notifier).reset();
   };
 });
 
