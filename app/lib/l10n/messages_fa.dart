@@ -133,6 +133,37 @@ const Map<String, String> faMessages = {
   'pivot.high_low': 'سقف باید بالاتر از کف باشد.',
 };
 
+/// Persian texts of the scientific evaluator's `CalcError` messages. The core
+/// throws these English sentences (they have no [Msg] key); `{0}` is the name
+/// after `Unknown name: `.
+const Map<String, String> faCalcErrors = {
+  'Empty': 'عبارتی وارد نشده است',
+  'Syntax error': 'عبارت درست نوشته نشده است',
+  'Undefined': 'تعریف‌نشده',
+  'Cannot divide by zero': 'تقسیم بر صفر ممکن نیست',
+  'Result too large': 'نتیجه بیش از حد بزرگ است',
+  'Unknown name: {0}': 'نام ناشناخته: {0}',
+  'Factorial needs a whole number >= 0':
+      'فاکتوریل فقط برای عدد صحیح نامنفی تعریف شده است',
+  'Invalid power': 'توان نامعتبر است',
+  'Invalid input': 'ورودی نامعتبر است',
+  'Expression too complex': 'عبارت بیش از حد پیچیده است',
+};
+
+/// Persian text of a `CalcError` [message]; an unknown message is returned as
+/// it is. The Latin name is wrapped in LRI/PDI.
+String renderCalcErrorFa(String message) {
+  const unknown = 'Unknown name: ';
+  if (message.startsWith(unknown)) {
+    final name = message.substring(unknown.length);
+    return faCalcErrors['$unknown{0}']!.replaceFirst(
+      '{0}',
+      '\u2066$name\u2069',
+    );
+  }
+  return faCalcErrors[message] ?? message;
+}
+
 final RegExp _rtlLetter = RegExp(
     r'[\u0621-\u064A\u066E-\u06D3\u06D5\u06FA-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFC]');
 

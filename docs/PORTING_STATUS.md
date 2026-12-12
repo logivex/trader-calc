@@ -37,6 +37,7 @@
 - [x] 34 charts: fib and pivot ladders
 - [x] 35 monte carlo screen
 - [x] 36 monte carlo fan chart
+- [x] 37 scientific calculator logic (no UI)
 - [ ] 36+ app layer
 
 ## Notes for next phase
@@ -182,3 +183,7 @@
 - Look follows DESIGN: bands are accent at low alpha (theme `bandOuter|Inner`), start line solid textDim, p95/p5 labels textDim and p50 accent (Python: pos/neg). Python behaviour kept: x is the sample index, readout shows trade, median and 5-95%.
 - Still open: journal equity chart. Owner: screenshots of mc at 3 widths in en/fa and both themes (band strength), native fa review of chartFanTitle, chartTrade, chartFanReadout.
 - flutter analyze/test NOT run by the author (no Flutter here); tests in test/fan_chart_test.dart.
+- Phase 37: `sciProvider` (features/scientific/sci_controller.dart, sci_history.dart). UI: state `SciState`; keys call press / pressFunction, the text field calls `edited(text, cursor)`; errors show through `S.calcError` (fa in `faCalcErrors`, needs native review).
+- Saved: `history_scientific` and `inputs_scientific` (expression only; DEG, INV, memory, ans start fresh, as Python). Reset all empties the expression, keeps history. Non-finite values and memory overflow never reach fmtCalc/rawCalc.
+- Python has a live preview and it is ported; DESIGN section 9 says "no live result": owner to decide before the screen is built. Typing or pasting over a shown result replaces it (Tk's paste quirk not copied).
+- Core finding (not changed): `calcEval` can differ from Python in last digits (65 of ~90k random expressions, nearly all with `log`: Dart has no log10); huge trig arguments amplify it.

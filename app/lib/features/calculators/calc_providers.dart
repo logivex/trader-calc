@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:trader_core/trader_core.dart';
 
+import '../scientific/sci_controller.dart';
 import '../settings/app_settings.dart';
 import 'calc_evaluation.dart';
 import 'calc_inputs_storage.dart';
@@ -86,13 +87,15 @@ final calcInputsRetargetProvider = Provider<void>((ref) {
 });
 
 /// Python `App.reset_all`, the calculator part: puts every calculator back to
-/// its defaults, also those not opened yet, and saves that. Language, theme
-/// and the defaults themselves are not touched.
+/// its defaults, also those not opened yet, and saves that; the scientific
+/// expression is emptied too. Language, theme, the defaults themselves and the
+/// scientific history are not touched.
 final resetAllInputsProvider = Provider<void Function()>((ref) {
   return () {
     for (final id in screenSpecs.keys) {
       ref.read(calcInputsProvider(id).notifier).clear();
     }
+    ref.read(sciProvider.notifier).clear();
   };
 });
 

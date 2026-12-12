@@ -28,6 +28,10 @@ class S {
   /// reference text otherwise. Digits are not converted here.
   String msg(Msg m) => isFa ? renderMsgFa(m) : m.en;
 
+  /// Text of a scientific calculator error (`CalcError.message` of the core).
+  String calcError(String message) =>
+      isFa ? renderCalcErrorFa(message) : message;
+
   /// Text of a result cell: word cells are translated, numbers stay as is.
   String cellText(Cell cell) {
     final m = cell.msg;
