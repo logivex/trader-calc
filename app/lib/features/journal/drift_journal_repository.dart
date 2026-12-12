@@ -30,6 +30,10 @@ class DriftJournalRepository extends UndoableJournalRepository {
   }
 
   @override
+  Future<int> addAll(List<DatedDraft> drafts) =>
+      _db.transaction(() => super.addAll(drafts));
+
+  @override
   Future<void> restore(JournalTrade trade) async {
     await _db
         .into(_db.journalTrades)

@@ -53,8 +53,9 @@ class TradeInputException implements Exception {
   String toString() => 'TradeInputException(${error.name})';
 }
 
-/// A checked trade that is not stored yet: it has no id and no time. The only
-/// way to make one is [TradeDraft.parse].
+/// A checked trade that is not stored yet: it has no id and no time. A form
+/// makes one with [TradeDraft.parse]; an imported file row with
+/// [TradeDraft.restored].
 @immutable
 class TradeDraft {
   const TradeDraft._({
@@ -69,6 +70,32 @@ class TradeDraft {
     required this.pnl,
     required this.r,
   });
+
+  /// A trade logged earlier and read back from a file. Its values, [pnl] and
+  /// [r] included, are kept as they are: the reader has checked them.
+  const TradeDraft.restored({
+    required String symbol,
+    required TradeSide side,
+    required double entry,
+    required double exit,
+    required double quantity,
+    required double fee,
+    required double? risk,
+    required String note,
+    required double pnl,
+    required double? r,
+  }) : this._(
+          symbol: symbol,
+          side: side,
+          entry: entry,
+          exit: exit,
+          quantity: quantity,
+          fee: fee,
+          risk: risk,
+          note: note,
+          pnl: pnl,
+          r: r,
+        );
 
   /// Reads the form texts in Python's order: numbers, then required fields,
   /// then signs. A blank [fee] is 0 and a blank [risk] is no risk.
@@ -146,6 +173,9 @@ class TradeDraft {
   final double pnl;
   final double? r;
 }
+
+/// A draft together with the time it was first logged ([JournalTrade.ts]).
+typedef DatedDraft = ({TradeDraft draft, String ts});
 
 /// A stored trade. It is a core [Trade], so `journalStats` takes a list of
 /// these as it is.

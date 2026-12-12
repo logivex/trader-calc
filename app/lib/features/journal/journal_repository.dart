@@ -15,6 +15,11 @@ abstract interface class JournalRepository {
   /// Stores [draft] with the next id and the current time.
   Future<JournalTrade> add(TradeDraft draft);
 
+  /// Stores [drafts] after the trades already there, in their order, each
+  /// under a new id and with its own time: all of them or, when the storage
+  /// fails, none. Stored trades are never changed. Returns how many were added.
+  Future<int> addAll(List<DatedDraft> drafts);
+
   /// Removes one trade and keeps it for [undoDelete]. `false` when no trade
   /// has this [id].
   Future<bool> delete(int id);
@@ -59,6 +64,14 @@ abstract class UndoableJournalRepository implements JournalRepository {
   @override
   Future<JournalTrade> add(TradeDraft draft) =>
       insert(draft, journalTimestamp(_clock()));
+
+  @override
+  Future<int> addAll(List<DatedDraft> drafts) async {
+    for (final row in drafts) {
+      await insert(row.draft, row.ts);
+    }
+    return drafts.length;
+  }
 
   @override
   Future<bool> delete(int id) async {

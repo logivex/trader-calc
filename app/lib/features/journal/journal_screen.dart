@@ -12,6 +12,7 @@ import '../../theme/typography.dart';
 import '../../widgets/widgets.dart';
 import '../calculators/calc_layout.dart';
 import 'equity_chart.dart';
+import 'journal_file_actions.dart';
 import 'journal_providers.dart';
 import 'journal_stats_view.dart';
 
@@ -31,8 +32,9 @@ String journalLabelText(S s, JournalFigure f) => switch (f.label) {
       JournalLabel.maxDrawdown => s.journalMaxDrawdown,
     };
 
-/// The Journal section so far: the six stat figures and the equity curve of
-/// the stored trades. The form and the trade list are not part of it yet.
+/// The Journal section so far: CSV export and import, the six stat figures and
+/// the equity curve of the stored trades. The form and the trade list are not
+/// part of it yet.
 ///
 /// Until the trades are read, and when they cannot be read, the figures are
 /// em dashes and the chart is empty: an old number is never shown.
@@ -123,6 +125,8 @@ class JournalScreen extends ConsumerWidget {
               Text(s.journalTitle, style: type.title),
               const SizedBox(height: Gap.xs),
               Text(s.journalSubtitle, style: type.caption),
+              const SizedBox(height: Gap.mid),
+              const JournalFileActions(),
               const SizedBox(height: Gap.lg),
               panes,
             ],

@@ -66,6 +66,23 @@ void _contract(String name, JournalRepository Function() create) {
       expect(await _symbols(repository), ['A', 'B']);
     });
 
+    test('addAll appends with new ids and keeps each time', () async {
+      final kept = await repository.add(_draft('a'));
+      expect(
+        await repository.addAll([
+          (draft: _draft('b'), ts: '2020-01-02 03:04'),
+          (draft: _draft('a'), ts: kept.ts),
+        ]),
+        2,
+      );
+      final all = await repository.load();
+      expect(all.first, kept);
+      expect([for (final t in all) t.symbol], ['A', 'B', 'A']);
+      expect(
+          [for (final t in all) t.ts], [kept.ts, '2020-01-02 03:04', kept.ts]);
+      expect({for (final t in all) t.id}, hasLength(3));
+    });
+
     test('clear all is undone one trade at a time, oldest first', () async {
       expect(await repository.clearAll(), 0);
       await repository.add(_draft('a'));
