@@ -330,6 +330,29 @@ class S {
   String get sciBackspace => _t('حذف', 'Backspace');
   String get sciEquals => _t('مساوی', 'Equals');
 
+  // Command palette (Python `open_palette`) and the shortcut list.
+  String get cmdPalette => _t('فهرست فرمان‌ها', 'Command palette');
+  String get paletteHint => _t('پرش به', 'Jump to');
+  String cmdGoTo(String name) => _t('رفتن به - $name', 'Go to - $name');
+  String cmdTheme(String name) => _t('پوسته - $name', 'Theme - $name');
+  String get cmdClear => _t('پاک کردن ابزار فعلی', 'Clear current tool');
+  String get cmdCopy => _t('کپی نتیجه‌های فعلی', 'Copy current results');
+  String get shortcutsTitle => _t('میانبرهای صفحه‌کلید', 'Keyboard shortcuts');
+  String get shortcutCalculators =>
+      _t('ده ماشین‌حساب اول فهرست', 'First ten calculators');
+  String get shortcutNext => _t('ماشین‌حساب بعدی', 'Next calculator');
+  String get shortcutPrevious => _t('ماشین‌حساب قبلی', 'Previous calculator');
+  String get shortcutSettings => _t('باز کردن تنظیمات', 'Open Settings');
+  String get shortcutTab =>
+      _t('جابه‌جایی بین کنترل‌ها', 'Move between controls');
+  String get shortcutEnter => _t(
+      'ورودی بعدی؛ در بخش علمی: محاسبه', 'Next field; in Scientific: evaluate');
+  String get shortcutEsc => _t(
+      'بازگرداندن مقدار ورودی؛ بستن فهرست فرمان‌ها؛ در بخش علمی: پاک کردن',
+      'Restore the field value; close the palette; in Scientific: clear');
+  String get shortcutHistory =>
+      _t('در بخش علمی: عبارت‌های قبلی', 'In Scientific: recall history');
+
   /// Separator of the label list in `page.enter`.
   String get listSeparator => _t('، ', ', ');
 
