@@ -44,6 +44,7 @@
 - [x] 42 journal CSV export and import
 - [x] 43 persian digits and jalali dates
 - [x] 44 keyboard shortcuts and command palette
+- [x] 45 release engineering
 - [ ] 36+ app layer
 
 ## Notes for next phase
@@ -218,3 +219,8 @@
 - Phase 44: features/shortcuts/ holds the table (`commandForKey`, `shortcutKeys`), the window-wide handler and the palette (no pin on top). Clear and copy go to the newest `CommandTarget` (calculator and scientific screens).
 - Next/previous walks the 13 calculators in index order (Python walks all pages). Ctrl+PageDown/PageUp kept from Python.
 - Owner: try Cmd shortcuts on macOS (menu may claim some) and Ctrl shortcuts with a Persian keyboard layout; native fa review of cmd*, shortcut*, paletteHint. flutter analyze/test NOT run by the author.
+- Phase 45: Android release signing reads app/android/key.properties (absent: debug key; incomplete or bad storeFile: build fails). applicationId io.github.logivex.tradercalc (namespace unchanged), label "Trader Calc". Flutter 3.50.1 is pinned in all 7 setup steps (ci.yml 2, release.yml 5).
+- release.yml: new `preflight` job (tag runs only: tag vs app/pubspec.yaml version, 4 signing secrets), `workflow_dispatch` for manual all-platform test builds, publish only for v* tags; file names use BUILD_LABEL because a branch name with "/" broke them on manual runs.
+- Owner (docs/RELEASING.md): create the keystore, add the 4 secrets, merge, run the manual build, check the APK signature, then tag v0.1.0-beta.1. Tags v* cannot be deleted, so a tag build that fails on the workflow itself needs a new version.
+- Author had no Flutter/Gradle: build.gradle.kts NOT compiled; workflows passed actionlint and their shell steps ran in bash with a real keystore (Java Properties round-trip); no real build was run.
+- Not changed: the "Ensure platform folder" fallbacks (a regenerated Android folder would be debug-signed with the old org id) and `permissions: contents: write` on every job.
