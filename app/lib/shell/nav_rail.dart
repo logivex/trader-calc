@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../features/shortcuts/app_commands.dart';
+import '../features/shortcuts/shortcut_tooltip.dart';
 import '../l10n/strings.dart';
 import '../theme/tokens.dart';
 import '../theme/typography.dart';
@@ -75,7 +77,10 @@ class NavRail extends StatelessWidget {
           ),
           for (final section in main) _item(context, section),
           const Spacer(),
-          _item(context, NavSection.settings),
+          ShortcutTooltip(
+            command: (CommandKind.settings, 0),
+            child: _item(context, NavSection.settings),
+          ),
           const SizedBox(height: Gap.md),
         ],
       ),

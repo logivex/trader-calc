@@ -255,8 +255,8 @@ void main() {
       await _openSettings(tester, _en, 1280);
 
       // Language, theme, Persian digits and the saved inputs (Reset all
-      // inputs).
-      expect(find.byType(SettingRow), findsNWidgets(4));
+      // inputs), then the eleven rows of the shortcut list.
+      expect(find.byType(SettingRow), findsNWidgets(4 + 11));
       expect(find.text(_en.settingsLanguage), findsOneWidget);
       expect(find.text(_en.settingsTheme), findsOneWidget);
       // Both language names in their own script, in English and in Persian.

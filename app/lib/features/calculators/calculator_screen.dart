@@ -12,6 +12,8 @@ import '../../shell/workspace.dart';
 import '../../theme/metrics.dart';
 import '../../theme/tokens.dart';
 import '../../widgets/widgets.dart';
+import '../shortcuts/app_commands.dart';
+import '../shortcuts/shortcut_tooltip.dart';
 import 'calc_evaluation.dart';
 import 'calc_layout.dart';
 import 'calc_providers.dart';
@@ -46,7 +48,9 @@ class CalculatorScreen extends ConsumerStatefulWidget {
   ConsumerState<CalculatorScreen> createState() => _CalculatorScreenState();
 }
 
-class _CalculatorScreenState extends ConsumerState<CalculatorScreen> {
+class _CalculatorScreenState extends ConsumerState<CalculatorScreen>
+    implements CommandTarget {
+  late final CommandTargets _targets;
   late final CalcSpec _spec = screenSpecs[widget.id]!;
   final Map<String, TextEditingController> _controllers = {};
   Timer? _copiedTimer;
@@ -54,6 +58,7 @@ class _CalculatorScreenState extends ConsumerState<CalculatorScreen> {
   @override
   void initState() {
     super.initState();
+    _targets = ref.read(commandTargetsProvider)..attach(this);
     final texts = ref.read(calcInputsProvider(widget.id));
     for (final f in _spec.inputs) {
       if (f is NumberInput) {
@@ -64,6 +69,7 @@ class _CalculatorScreenState extends ConsumerState<CalculatorScreen> {
 
   @override
   void dispose() {
+    _targets.detach(this);
     _copiedTimer?.cancel();
     for (final c in _controllers.values) {
       c.dispose();
@@ -73,6 +79,12 @@ class _CalculatorScreenState extends ConsumerState<CalculatorScreen> {
 
   CalcInputsController get _inputs =>
       ref.read(calcInputsProvider(widget.id).notifier);
+
+  @override
+  void clearCommand() => _inputs.clear();
+
+  @override
+  void copyCommand() => _copyResults(ref.read(stringsProvider));
 
   /// Clear, or a default that changed in Settings: show the new texts.
   void _sync(Map<String, String> texts) {
@@ -301,15 +313,21 @@ class _CalculatorScreenState extends ConsumerState<CalculatorScreen> {
               spacing: Gap.sm,
               runSpacing: Gap.xs,
               children: [
-                TraderTextButton(
-                  key: CalculatorScreen.copyKey,
-                  label: _copiedTimer == null ? s.copyResults : s.copiedLabel,
-                  onPressed: () => _copyResults(s),
+                ShortcutTooltip(
+                  command: (CommandKind.copy, 0),
+                  child: TraderTextButton(
+                    key: CalculatorScreen.copyKey,
+                    label: _copiedTimer == null ? s.copyResults : s.copiedLabel,
+                    onPressed: () => _copyResults(s),
+                  ),
                 ),
-                TraderTextButton(
-                  key: CalculatorScreen.clearKey,
-                  label: s.clearInputs,
-                  onPressed: () => _inputs.clear(),
+                ShortcutTooltip(
+                  command: (CommandKind.clear, 0),
+                  child: TraderTextButton(
+                    key: CalculatorScreen.clearKey,
+                    label: s.clearInputs,
+                    onPressed: () => _inputs.clear(),
+                  ),
                 ),
               ],
             ),

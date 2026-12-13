@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'features/calculators/calc_providers.dart';
 import 'features/settings/app_settings.dart';
+import 'features/shortcuts/app_shortcuts.dart';
 import 'l10n/strings.dart';
 import 'shell/adaptive_shell.dart';
 import 'theme/app_theme.dart';
@@ -52,7 +53,7 @@ class TraderCalcApp extends ConsumerWidget {
       ),
       theme: buildTheme(Brightness.light, locale),
       darkTheme: buildTheme(Brightness.dark, locale),
-      home: const AdaptiveShell(),
+      home: const AppShortcuts(child: AdaptiveShell()),
     );
   }
 }

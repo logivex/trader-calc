@@ -84,6 +84,14 @@ abstract final class Metrics {
   /// The history list scrolls inside this height.
   static const double sciHistoryMaxHeight = 400;
 
+  /// Command palette (docs/DESIGN.md section 6; height and top as Python).
+  static const double paletteWidth = 480;
+  static const double paletteMaxHeight = 380;
+  static const double paletteTop = 80;
+
+  /// Hover time before a shortcut tooltip shows.
+  static const Duration tooltipDelay = Duration(milliseconds: 500);
+
   /// How long the "copied" underline stays.
   static const Duration copiedMark = Duration(milliseconds: 600);
 

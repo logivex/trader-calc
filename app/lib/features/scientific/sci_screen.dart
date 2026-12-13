@@ -14,6 +14,8 @@ import '../../theme/typography.dart';
 import '../../widgets/focus_ring.dart';
 import '../../widgets/widgets.dart';
 import '../calculators/calc_layout.dart';
+import '../shortcuts/app_commands.dart';
+import '../shortcuts/shortcut_tooltip.dart';
 import 'sci_controller.dart';
 import 'sci_history_view.dart';
 import 'sci_keypad.dart';
@@ -50,7 +52,9 @@ class SciScreen extends ConsumerStatefulWidget {
 /// What the Copy result button says for a moment after it is used.
 enum _CopyMark { none, copied, nothing }
 
-class _SciScreenState extends ConsumerState<SciScreen> {
+class _SciScreenState extends ConsumerState<SciScreen>
+    implements CommandTarget {
+  late final CommandTargets _targets;
   late final TextEditingController _text;
   final FocusNode _focus = FocusNode();
   Timer? _copiedTimer;
@@ -65,6 +69,7 @@ class _SciScreenState extends ConsumerState<SciScreen> {
   @override
   void initState() {
     super.initState();
+    _targets = ref.read(commandTargetsProvider)..attach(this);
     final state = ref.read(sciProvider);
     _text = TextEditingController.fromValue(_valueOf(state));
     _text.addListener(_onText);
@@ -73,6 +78,7 @@ class _SciScreenState extends ConsumerState<SciScreen> {
 
   @override
   void dispose() {
+    _targets.detach(this);
     _copiedTimer?.cancel();
     _text.removeListener(_onText);
     _focus.removeListener(_onFocus);
@@ -167,6 +173,13 @@ class _SciScreenState extends ConsumerState<SciScreen> {
     });
     _refocus();
   }
+
+  /// Python `CalcPage.clear` is AC.
+  @override
+  void clearCommand() => _calc.clear();
+
+  @override
+  void copyCommand() => _copy();
 
   // ---- display
 
@@ -400,10 +413,13 @@ class _SciScreenState extends ConsumerState<SciScreen> {
       _CopyMark.copied => s.copiedLabel,
       _CopyMark.nothing => s.sciNothingToCopy,
     };
-    final copy = TraderTextButton(
-      key: SciScreen.copyKey,
-      label: copyLabel,
-      onPressed: _copy,
+    final copy = ShortcutTooltip(
+      command: (CommandKind.copy, 0),
+      child: TraderTextButton(
+        key: SciScreen.copyKey,
+        label: copyLabel,
+        onPressed: _copy,
+      ),
     );
 
     // Taps on the keys and the history must not take the focus away from the

@@ -43,6 +43,7 @@
 - [x] 41 journal stats and equity chart
 - [x] 42 journal CSV export and import
 - [x] 43 persian digits and jalali dates
+- [x] 44 keyboard shortcuts and command palette
 - [ ] 36+ app layer
 
 ## Notes for next phase
@@ -214,3 +215,6 @@
 - Vazirmatn's `tnum` gives all Persian digits one advance (fontTools on the committed files, DESIGN section 14); owner: fa screenshots with digits on at 3 widths, and native review of settingsDigits*/digitsOn/digitsOff.
 - Jalali test days come from a throwaway Python day count (anchor 1 Farvardin 1404 = 2025-03-21, 33-year leap rule) and are checked only for 1399-1406 plus two well-known anchors; the digit mapping was mirrored in Python.
 - flutter analyze/test and `flutter pub get` NOT run by the author (no Flutter here); shamsi_date API (`Gregorian(y, m, d).toJalali()`, `DateException`) taken from its pub.dev example page only.
+- Phase 44: features/shortcuts/ holds the table (`commandForKey`, `shortcutKeys`), the window-wide handler and the palette (no pin on top). Clear and copy go to the newest `CommandTarget` (calculator and scientific screens).
+- Next/previous walks the 13 calculators in index order (Python walks all pages). Ctrl+PageDown/PageUp kept from Python.
+- Owner: try Cmd shortcuts on macOS (menu may claim some) and Ctrl shortcuts with a Persian keyboard layout; native fa review of cmd*, shortcut*, paletteHint. flutter analyze/test NOT run by the author.

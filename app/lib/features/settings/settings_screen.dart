@@ -10,6 +10,8 @@ import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
 import '../../widgets/widgets.dart';
 import '../calculators/calc_providers.dart';
+import '../shortcuts/app_commands.dart';
+import '../shortcuts/shortcut_tooltip.dart';
 import 'app_settings.dart';
 
 /// Where the Reset all inputs row is: the button, the inline question with
@@ -149,6 +151,48 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
+  /// The shortcut table of docs/DESIGN.md section 9.
+  List<Widget> _shortcutRows(S s) {
+    final mac = isMacPlatform;
+    List<String> keys(CommandKind kind) => shortcutKeys((kind, 0), mac: mac);
+    final rows = <(String, List<String>)>[
+      (s.cmdPalette, keys(CommandKind.palette)),
+      (
+        s.shortcutCalculators,
+        [
+          '${shortcutKeys((CommandKind.calculator, 0), mac: mac).first} …',
+          shortcutKeys((CommandKind.calculator, 9), mac: mac).first,
+        ],
+      ),
+      (s.shortcutNext, keys(CommandKind.next)),
+      (s.shortcutPrevious, keys(CommandKind.previous)),
+      (s.cmdClear, keys(CommandKind.clear)),
+      (s.cmdCopy, keys(CommandKind.copy)),
+      (s.shortcutSettings, keys(CommandKind.settings)),
+      (s.shortcutTab, tabKeyNames(mac: mac)),
+      (s.shortcutEnter, enterKeyNames),
+      (s.shortcutEsc, escKeyNames),
+      (s.shortcutHistory, historyKeyNames),
+    ];
+    return [
+      for (final (label, shown) in rows)
+        SettingRow(
+          label: label,
+          control: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              for (final key in shown)
+                Text(
+                  key,
+                  textDirection: TextDirection.ltr,
+                  style: context.type.caption,
+                ),
+            ],
+          ),
+        ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(stringsProvider);
@@ -231,6 +275,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           Text(s.settingsDefaultsHint, style: type.caption),
           const SizedBox(height: Gap.lg),
           _resetRow(s),
+          const SizedBox(height: Gap.lg),
+          Text(s.shortcutsTitle, style: type.caption),
+          ..._shortcutRows(s),
         ],
       ),
     );

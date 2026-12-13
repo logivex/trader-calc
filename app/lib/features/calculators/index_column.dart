@@ -5,6 +5,8 @@ import '../../theme/metrics.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
 import '../../widgets/widgets.dart';
+import '../shortcuts/app_commands.dart';
+import '../shortcuts/shortcut_tooltip.dart';
 import 'calculators_home.dart';
 
 /// The numbered calculator index of docs/DESIGN.md section 6: index caption
@@ -40,15 +42,23 @@ class IndexColumn extends StatelessWidget {
       final group = calculatorGroups[g];
       children.add(_GroupLabel(s.groupTitle(group.key), first: g == 0));
       for (final id in group.ids) {
+        final row = IndexRow(
+          key: ValueKey('index-row-$id'),
+          number: numberOf(id),
+          title: s.calcTitle(id),
+          selected: id == selectedId,
+          minHeight: rowHeight,
+          onTap: () => onSelect(id),
+        );
+        // Mod+1 to Mod+0 open the first ten.
+        final position = calculatorOrder.indexOf(id);
         children.add(
-          IndexRow(
-            key: ValueKey('index-row-$id'),
-            number: numberOf(id),
-            title: s.calcTitle(id),
-            selected: id == selectedId,
-            minHeight: rowHeight,
-            onTap: () => onSelect(id),
-          ),
+          position < 10
+              ? ShortcutTooltip(
+                  command: (CommandKind.calculator, position),
+                  child: row,
+                )
+              : row,
         );
       }
     }
