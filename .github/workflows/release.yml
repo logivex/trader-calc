@@ -3,24 +3,80 @@ name: Release
 # Push a tag like v0.1.0 to build every platform and publish a GitHub Release.
 #   git tag v0.1.0 && git push origin v0.1.0
 # Tags containing a dash (v0.2.0-beta.1) are published as pre-releases.
+# A tag run also checks that the tag matches app/pubspec.yaml and that the Android signing secrets exist.
+# "Run workflow" (workflow_dispatch) tests all four platform builds without a tag: nothing is published,
+# the builds are only uploaded as artifacts of the run. See docs/RELEASING.md.
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 env:
   APP_NAME: TraderCalc
+  # Used in the build file names: the tag on a tag run, "manual-<run number>" otherwise
+  # (a branch name can contain "/", which cannot be part of a file name).
+  BUILD_LABEL: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('manual-{0}', github.run_number) }}
 
 jobs:
+  # Tag runs only (the steps are skipped on manual runs): stop before any build if the tag or the
+  # signing secrets are wrong. A debug-signed APK must never be published.
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/checkout@v4
+      - name: Tag matches the version in app/pubspec.yaml
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          tag="$GITHUB_REF_NAME"
+          # MAJOR.MINOR.PATCH, then an optional -prerelease and an optional +build; only the first part is compared.
+          semver='([0-9]+\.[0-9]+\.[0-9]+)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?'
+          if [[ ! "$tag" =~ ^v${semver}$ ]]; then
+            echo "::error::Tag '$tag' must look like vMAJOR.MINOR.PATCH, optionally followed by -prerelease (v0.2.0, v0.2.0-beta.1)."
+            exit 1
+          fi
+          tag_version="${BASH_REMATCH[1]}"
+          pubspec_raw=$(grep -m 1 '^version:' app/pubspec.yaml | sed -E 's/^version:[[:space:]]*//; s/[[:space:]]*(#.*)?$//' | tr -d "\"'")
+          if [[ ! "$pubspec_raw" =~ ^${semver}$ ]]; then
+            echo "::error::Cannot read a version such as 0.2.0+2 from app/pubspec.yaml (found '$pubspec_raw')."
+            exit 1
+          fi
+          pubspec_version="${BASH_REMATCH[1]}"
+          if [ "$tag_version" != "$pubspec_version" ]; then
+            echo "::error::Tag $tag is for version $tag_version, but app/pubspec.yaml has version $pubspec_version (pre-release suffix and build number are ignored). Bump the version first."
+            exit 1
+          fi
+          echo "Tag $tag matches app/pubspec.yaml ($pubspec_raw)."
+      - name: Android signing secrets are set
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          missing=""
+          [ -n "$KEYSTORE_B64" ] || missing="$missing ANDROID_KEYSTORE_BASE64"
+          [ -n "$KEYSTORE_PASSWORD" ] || missing="$missing ANDROID_KEYSTORE_PASSWORD"
+          [ -n "$KEY_ALIAS" ] || missing="$missing ANDROID_KEY_ALIAS"
+          [ -n "$KEY_PASSWORD" ] || missing="$missing ANDROID_KEY_PASSWORD"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing GitHub secrets:$missing. A release must be signed with the release key. See docs/RELEASING.md"
+            exit 1
+          fi
+          echo "All four Android signing secrets are set."
+
   # Never ship a build whose core disagrees with the golden vectors.
   test-core:
+    needs: preflight
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
-        with: { channel: stable, cache: true }
+        with: { channel: stable, flutter-version: '3.50.1', cache: true }
       - working-directory: packages/core
         run: |
           dart pub get
@@ -34,29 +90,47 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: subosito/flutter-action@v2
-        with: { channel: stable, cache: true }
+        with: { channel: stable, flutter-version: '3.50.1', cache: true }
       - name: Ensure platform folder
         working-directory: app
         run: |
           [ -d android ] || flutter create --project-name trader_calc_app --org app.tradercalc --platforms=android .
-      - name: Restore signing key (if secrets exist)
+      - name: Set up Android signing
         working-directory: app
         env:
+          IS_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 --decode > android/app/upload-keystore.jks
-            cat > android/key.properties <<EOF
-          storePassword=$KEYSTORE_PASSWORD
-          keyPassword=$KEY_PASSWORD
-          keyAlias=$KEY_ALIAS
-          storeFile=upload-keystore.jks
-          EOF
+          missing=""
+          [ -n "$KEYSTORE_B64" ] || missing="$missing ANDROID_KEYSTORE_BASE64"
+          [ -n "$KEYSTORE_PASSWORD" ] || missing="$missing ANDROID_KEYSTORE_PASSWORD"
+          [ -n "$KEY_ALIAS" ] || missing="$missing ANDROID_KEY_ALIAS"
+          [ -n "$KEY_PASSWORD" ] || missing="$missing ANDROID_KEY_PASSWORD"
+          if [ -z "$missing" ]; then
+            umask 077
+            keystore="$RUNNER_TEMP/upload-keystore.jks"
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > "$keystore"
+            if [ ! -s "$keystore" ]; then
+              echo "::error::ANDROID_KEYSTORE_BASE64 did not decode to a keystore file."
+              exit 1
+            fi
+            # java.util.Properties treats a backslash as an escape character: double it.
+            prop() { printf '%s=%s\n' "$1" "${2//\\/\\\\}"; }
+            {
+              prop storeFile "$keystore"
+              prop storePassword "$KEYSTORE_PASSWORD"
+              prop keyAlias "$KEY_ALIAS"
+              prop keyPassword "$KEY_PASSWORD"
+            } > android/key.properties
+            echo "Release signing is set up (android/key.properties written)."
+          elif [ "$IS_TAG" = "true" ]; then
+            echo "::error::Missing GitHub secrets:$missing. A tag build must be signed with the release key."
+            exit 1
           else
-            echo "::warning::No Android keystore secrets - the APK will be debug-signed. See docs/RELEASING.md"
+            echo "::warning::Android signing secrets missing ($missing ) - the APK and AAB of this manual run are debug-signed. See docs/RELEASING.md"
           fi
       - working-directory: app
         run: |
@@ -68,9 +142,9 @@ jobs:
           mkdir -p dist
           for f in app/build/app/outputs/flutter-apk/app-*-release.apk; do
             abi=$(basename "$f" | sed -E 's/app-(.*)-release.apk/\1/')
-            cp "$f" "dist/${APP_NAME}-${GITHUB_REF_NAME}-android-${abi}.apk"
+            cp "$f" "dist/${APP_NAME}-${BUILD_LABEL}-android-${abi}.apk"
           done
-          cp app/build/app/outputs/bundle/release/app-release.aab "dist/${APP_NAME}-${GITHUB_REF_NAME}-android.aab"
+          cp app/build/app/outputs/bundle/release/app-release.aab "dist/${APP_NAME}-${BUILD_LABEL}-android.aab"
       - uses: actions/upload-artifact@v4
         with: { name: android, path: dist/* }
 
@@ -79,8 +153,10 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install unzip (Windows runner's bash lacks it; flutter-action needs it to unpack the SDK)
+        run: choco install unzip -y --no-progress
       - uses: subosito/flutter-action@v2
-        with: { channel: stable, cache: true }
+        with: { channel: stable, flutter-version: '3.50.1', cache: true }
       - name: Ensure platform folder
         working-directory: app
         shell: bash
@@ -94,7 +170,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          Compress-Archive -Path app/build/windows/x64/runner/Release/* -DestinationPath "dist/$env:APP_NAME-$env:GITHUB_REF_NAME-windows-x64.zip"
+          Compress-Archive -Path app/build/windows/x64/runner/Release/* -DestinationPath "dist/$env:APP_NAME-$env:BUILD_LABEL-windows-x64.zip"
       # TODO: Inno Setup installer (.exe) and code signing (SignPath Foundation is free for OSS).
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: dist/* }
@@ -105,7 +181,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
-        with: { channel: stable, cache: true }
+        with: { channel: stable, flutter-version: '3.50.1', cache: true }
       - name: Ensure platform folder
         working-directory: app
         run: |
@@ -120,7 +196,7 @@ jobs:
           cp -R app/build/macos/Build/Products/Release/*.app stage/
           ln -s /Applications stage/Applications
           hdiutil create -volname "Trader Calc" -srcfolder stage -ov -format UDZO \
-            "dist/${APP_NAME}-${GITHUB_REF_NAME}-macos-arm64.dmg"
+            "dist/${APP_NAME}-${BUILD_LABEL}-macos-arm64.dmg"
       # TODO: Developer ID signing + notarization (needs a paid Apple Developer account);
       #       until then users must right-click > Open the first time.
       - uses: actions/upload-artifact@v4
@@ -136,7 +212,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev
       - uses: subosito/flutter-action@v2
-        with: { channel: stable, cache: true }
+        with: { channel: stable, flutter-version: '3.50.1', cache: true }
       - name: Ensure platform folder
         working-directory: app
         run: |
@@ -148,12 +224,13 @@ jobs:
       - name: Package
         run: |
           mkdir -p dist
-          tar -C app/build/linux/x64/release/bundle -czf "dist/${APP_NAME}-${GITHUB_REF_NAME}-linux-x64.tar.gz" .
+          tar -C app/build/linux/x64/release/bundle -czf "dist/${APP_NAME}-${BUILD_LABEL}-linux-x64.tar.gz" .
       # TODO: AppImage and .deb packaging.
       - uses: actions/upload-artifact@v4
         with: { name: linux, path: dist/* }
 
   publish:
+    if: startsWith(github.ref, 'refs/tags/v')
     needs: [android, windows, macos, linux]
     runs-on: ubuntu-latest
     steps:
